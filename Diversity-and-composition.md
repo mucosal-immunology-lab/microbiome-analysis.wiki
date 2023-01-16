@@ -14,6 +14,9 @@
   - [Ratios between bacterial phyla](#ratios-between-bacterial-phyla)
     - [Arguments for `phyla_ratios()`](#arguments-for-phyla_ratios)
     - [Function output](#function-output)
+  - [Next steps](#next-steps)
+  - [Citation](#citation)
+  - [Rights](#rights)
 
 
 ## Alpha diversity
@@ -260,3 +263,16 @@ An example of the output `.pdf` file is shown here:
 </div>
 
 <kbd>[TOP OF PAGE](#microbiome-analysis)</kbd>
+
+## Next steps
+
+* [Differential abundance analysis](./Limma-DA)
+
+## Citation
+
+If you used this repository in a publication, please mention its url.
+
+## Rights
+
+* Copyright (c) 2023 Mucosal Immunology Lab, Monash University, Melbourne, Australia.
+* Authors: M. Macowan

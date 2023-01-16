@@ -19,6 +19,8 @@
     - [Write OTU tables to `.csv` files](#write-otu-tables-to-csv-files)
     - [Data agglomeration](#data-agglomeration)
   - [Next steps](#next-steps)
+  - [Citation](#citation)
+  - [Rights](#rights)
 
 
 ## Processing of raw data
@@ -276,3 +278,12 @@ otu_to_csv(bact_genus_logCSS, here::here('output', 'otu_tables', 'otu_table_bact
 ## Next steps
 
 * [Analysis of diversity and composition](./Diversity-and-composition)
+
+## Citation
+
+If you used this repository in a publication, please mention its url.
+
+## Rights
+
+* Copyright (c) 2023 Mucosal Immunology Lab, Monash University, Melbourne, Australia.
+* Authors: M. Macowan

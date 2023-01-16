@@ -16,6 +16,9 @@
     - [Function output](#function-output-1)
     - [Example](#example)
     - [Use of the output within `bio_limma()`](#use-of-the-output-within-bio_limma)
+  - [Next steps](#next-steps)
+  - [Citation](#citation)
+  - [Rights](#rights)
 
 
 ## Limma wrapper function for differential abundance testing
@@ -294,3 +297,16 @@ limma_il1a <- bio_limma(input_data = bact_data_logCSS,
 ```
 
 <kbd>[TOP OF PAGE](#microbiome-analysis)</kbd>
+
+## Next steps
+
+* 
+
+## Citation
+
+If you used this repository in a publication, please mention its url.
+
+## Rights
+
+* Copyright (c) 2023 Mucosal Immunology Lab, Monash University, Melbourne, Australia.
+* Authors: M. Macowan
