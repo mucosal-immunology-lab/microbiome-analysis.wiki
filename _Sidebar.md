@@ -1,4 +1,5 @@
 * [Home](./Home)
+* [Sunbeam pipeline (shotgun only)](./Sunbeam-pipeline)
 * [Data preprocessing](./Data-Preprocessing)
 * [Diversity and composition](./Diversity-and-composition)
 * [Differential abundance testing](./Limma-DA)
