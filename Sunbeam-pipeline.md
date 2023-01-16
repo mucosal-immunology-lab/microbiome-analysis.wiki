@@ -16,7 +16,7 @@ Click [here](./code/Cluster-usage) for more information about how to work on the
 
 Sunbeam is a pipeline written in snakemake that simplifies and automates many of the steps in metagenomic sequencing analysis. See https://sunbeam.readthedocs.io/en/latest/index.html for more information.
 
-```
+```bash
 # Load git module on cluster
 module load git
 
@@ -38,14 +38,14 @@ tests/run_tests.bash -e sunbeam
 
 You will also need some extensions (in the `extensions` folder of sunbeam).
 
-```
+```bash
 # Kraken2bracken extension
 git clone https://github.com/respiratory-immunology-lab/sbx_kraken2bracken sunbeam-stable/extensions/sbx_kraken2bracken
 ```
 
 Because the default sunbeam_config.yml does not contain the extensions parameters, update it by running:
 
-```
+```bash
 cat sunbeam-stable/extensions/sbx_kraken2/config.yml >> /path/to/my_project/sunbeam_config.yml
 ```
 
@@ -61,39 +61,37 @@ All these databases are *available on the cluster* at `~/of33/Databases/shotgun`
 
 sunbeam init takes one required argument: a path to your project folder. This folder will be created if it doesn’t exist. You can also specify the path to your gzipped fastq files, and Sunbeam will try to guess how your samples are named, and whether they’re paired.
 
-```
-source activate sunbeam
+```bash
+conda activate sunbeam
 sunbeam init --data_fp /path/to/fastq/files /path/to/my_project
 ```
 
-In your project directory directory, a new config file and a new sample list were created (by default named `sunbeam_config.yml` and `samplelist.csv`, respectively). Edit the config file in your favorite text editor and `samplelist.csv` if necessary. You may want to check the paths to your project, databases, adapter sequences etc. An example of the `sunbeam_config.yml` is provided [here](https://github.com/respiratory-immunology-lab/microbiome-shotgun/Sunbeam/blob/master/sunbeam_config.yml).
+In your project directory directory, a new config file and a new sample list were created (by default named `sunbeam_config.yml` and `samplelist.csv`, respectively). Edit the config file in your favorite text editor and `samplelist.csv` if necessary. You may want to check the paths to your project, databases, adapter sequences etc. An example of the `sunbeam_config.yml` is provided [here](./code/sunbeam_config.yml).
 
 ### Running sunbeam
 
 These are the parameters for using the `--partition=genomics --qos=genomics` partition on the cluster.
 
-```
+```bash
 # Filtering and host sequences decontamination
-sunbeam run --configfile sunbeam_config.yml --cluster "sbatch --job-name=sunbeam_all_decontam --account=of33 --time=04:00:00 --mem-per-cpu=8G --ntasks=1 --cpus-per-task=16 --partition=genomics --qos=genomics" -j 30 -w 60 -p all_decontam
+sunbeam run --configfile sunbeam_config.yml --cluster "sbatch --job-name=sunbeam_all_decontam --account=of33 --time=04:00:00 --mem-per-cpu=8G --ntasks=1 --cpus-per-task=20 --partition=genomics --qos=genomics" -j 8 -w 60 -p all_decontam
 
 # Classification with Kraken2 and Bracken correction
-sunbeam run --configfile sunbeam_config.yml --cluster "sbatch --job-name=sunbeam_all_kraken2bracken --account=of33 --time=04:00:00 --mem-per-cpu=8G --ntasks=1 --cpus-per-task=16 --partition=genomics --qos=genomics" -j 30 -w 60 -p --use-conda all_kraken2bracken
+sunbeam run --configfile sunbeam_config.yml --cluster "sbatch --job-name=sunbeam_all_kraken2bracken --account=of33 --time=04:00:00 --mem-per-cpu=8G --ntasks=1 --cpus-per-task=20 --partition=genomics --qos=genomics" -j 8 -w 60 -p --use-conda all_kraken2bracken
 ```
 
 ### Getting host versus non-host read counts
 
 The total number of reads and the non-mapping number of reads can be retrieved using this wrapper script.
 
-```
-for f in sunbeam_output/qc/cleaned/*_1.fastq.gz;
-do basename=${f%_1*};
-sample=${basename#*/*/*/*};
-clean=sunbeam_output/qc/cleaned/${sample}_1.fastq.gz;
-decontam=sunbeam_output/qc/decontam/${sample}_1.fastq.gz;
-cleancount=`gunzip -c $clean | awk 'END{print(NR/4)}'`
-decontamcount=`gunzip -c $decontam | awk 'END{print(NR/4)}'`
-echo $sample$'\t'$cleancount$'\t'$decontamcount;
-done > sunbeam_output/qc/counts.tsv
+```bash
+#!/bin/bash
+for f in sunbeam_output/qc/log/decontam/*_1.txt; 
+	do Basename=${f%_1*}; Sample=${Basename#*/*/*/*/*}; 
+	Host=$(cut -f3 ${f} | tail -1); 
+	Microbial=$(cut -f4 ${f} | tail -1); 
+	echo $Sample$'\t'$Host$'\t'$Microbial; 
+	done > sunbeam_output/qc/host_vs_microbial_counts.tsv
 ```
 
 ## 2) MetaLAFFA: Functional profiling
@@ -104,7 +102,7 @@ Functional profiling is performed using the MetaLAFFA tool (more information ava
 
 As MetaLAFFA requires a specific version of python, the conda environment needs to be as following:
 
-```
+```bash
 conda create -n metalaffa python=3.6.10 
 conda activate metalaffa
 conda install -c bioconda -c borenstein-lab metalaffa
@@ -116,11 +114,11 @@ If you see any issue with the installation, try using `conda clean --all` and `c
 
 MetaLAFFA automatically installs the databases in the conda environment path. To choose another installation path, change the `file_organisation.py` file located in `~/miniconda3/envs/metalaffa/lib/python3.6/config/` with a new database location. 
 
-Note that all databases are already installed in the cluster's database folder `~/of33/Databases/shotgun/metalaffa/`. See an example of the updated `file_organisation.py` file [here](https://github.com/respiratory-immunology-lab/microbiome-shotgun/blob/master/MetaLAFFA/file_organisation.py).
+Note that all databases are already installed in the cluster's database folder `~/of33/Databases/shotgun/metalaffa/`. See an example of the updated `file_organisation.py` file [here](./code/file_organization.py).
 
 If you still need to install the databases, run:
 
-```
+```bash
 # Download and prepare default reference databases
 prepare_databases.py -hr -km -u -c
 ```
@@ -141,13 +139,13 @@ cd metalaffa
 
 A few files need to be updated or added to enable the use of MetaLAFFA on the cluster and tell MetaLAFFA to skip the QC and host decontamination steps (already performed by sunbeam).
 
-1) `cluster.py` located in `[location_of_your_choice]/metalaffa/config/` needs to be updated to [THIS](https://github.com/respiratory-immunology-lab/microbiome-shotgun/blob/master/MetaLAFFA/cluster.py).
-2) `pipeline_steps.txt` located in `[location_of_your_choice]/metalaffa/` needs to be updated to [THIS](https://github.com/respiratory-immunology-lab/microbiome-shotgun/blob/master/MetaLAFFA/pipeline_steps.txt).
-3) A new job submission file specific to M3 needs `m3_submission_wrapper.py` needs to be added in `[location_of_your_choice]/src/`, this file is available [HERE](https://github.com/respiratory-immunology-lab/microbiome-shotgun/blob/master/MetaLAFFA/m3_submission_wrapper.py).
+1) `cluster.py` located in `[location_of_your_choice]/metalaffa/config/` needs to be updated to [THIS](./code/cluster.py).
+2) `pipeline_steps.txt` located in `[location_of_your_choice]/metalaffa/` needs to be updated to [THIS](./code/pipeline_steps.txt).
+3) A new job submission file specific to M3 needs `m3_submission_wrapper.py` needs to be added in `[location_of_your_choice]/src/`, this file is available [HERE](./code/m3_submission_wrapper.py).
 
 Add executing permission to the `m3_submission_wrapper.py` file:
 
-```
+```bash
 chmod +x [location_of_your_choice]/metalaffa/src/m3_submission_wrapper.py
 ```
 
@@ -155,13 +153,13 @@ chmod +x [location_of_your_choice]/metalaffa/src/m3_submission_wrapper.py
 
 Copy your clean and host decontaminated files into the MetaLAFFA `data` folder.
 
-```
+```bash
 cp [sunbeam_location]/sunbeam_output/qc/decontam/*fastq.gz [location_of_your_choice]/metalaffa/data/
 ```
 
 MetaLAFFA requires specific sample names finishing in `.R1.fastq.gz` and `.R2.fastq.gz`. If required, rename files as following:
 
-```
+```bash
 # If files finish with _1.fastq.gz and _2.fastq.gz
 rename _1. .R1. *
 rename _2. .R2. *
@@ -173,7 +171,7 @@ rename _R2. .R2. *
 
 You are now finally ready to use MetaLAFFA. Don't forget the `--use-cluster` flag to run the pipeline on the cluster.
 
-```
+```bash
 # Run MetaLAFFA (in your metalaffa directory)
 ./MetaLAFFA.py --use-cluster
 ```
@@ -183,6 +181,39 @@ You are now finally ready to use MetaLAFFA. Don't forget the `--use-cluster` fla
 ### Installation
 
 Anvi'o provides detailed installation instruction [here](https://anvio.org/install/).
+
+Once you have followed the instructions, whenever you want to use the Anvi'o tools, simply activate the environment.
+
+```bash
+conda activate anvio-7.1
+```
+
+### Perform Sunbeam pipeline assembly and coassembly steps
+
+```bash
+# Assembly with Megahit - assembles reads to produce longer contiguous sequences
+sunbeam run --configfile sunbeam_config.yml --cluster "sbatch --job-name=sunbeam_all_assembly --account=of33 --time=04:00:00 --mem-per-cpu=8G --ntasks=1 --cpus-per-task=20 --partition=genomics --qos=genomics" -j 8 -w 60 -p all_assembly --max-jobs-per-second 1 --keep-going
+
+# Coassembly - produces a single file with all contiguous sequences
+sunbeam run --configfile sunbeam_config.yml --cluster "sbatch --job-name=sunbeam_all_coassembly --account=of33 --time=04:00:00 --mem-per-cpu=8G --ntasks=1 --cpus-per-task=20 --partition=genomics --qos=genomics" -j 8 -w 60 -p --use-conda all_coassemble --rerun-incomplete --max-jobs-per-second 1 --keep-going
+
+# All mapping - maps coassembly back to the original sequences
+sunbeam run --configfile sunbeam_config.yml --cluster "sbatch --job-name=sunbeam_all_mapping --account=of33 --time=04:00:00 --mem-per-cpu=8G --ntasks=1 --cpus-per-task=20 --partition=genomics --qos=genomics" -j 8 -w 60 -p all_mapping --max-jobs-per-second 1 --keep-going
+```
+
+### Generate contigs database
+
+Firstly we need to reformat the coassembly file as Anvi'o requires simple headers. We can also filter for contig length at this stage using the `-l` argument. Then we will create a contigs database which will keep all of the original contig information (ORFs, k-mer frequencies, functional and taxonomic information etc.)
+
+* The `-T` argument in `anvi-gen-contigs-database` specifies the number of processors to use, while the `-n` argument allows you to give a project name.
+
+```bash
+# Reformat fasta file and filter for contigs >1000
+anvi-script-reformat-fasta all_final_contigs.fa -o contigs-fixed.fa -l 1000 --simplify-names
+
+# Create a contig database
+anvi-gen-contigs-database -f contigs-fixed.fa -o contigs.db -T 12 -n 'Co-assembly wheeze asthma'
+```
 
 ## Citation
 
