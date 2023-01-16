@@ -234,7 +234,19 @@ Firstly we need to reformat the coassembly file as Anvi'o requires simple header
 anvi-script-reformat-fasta all_final_contigs.fa -o contigs-fixed.fa -l 1000 --simplify-names
 
 # Create a contig database
-anvi-gen-contigs-database -f contigs-fixed.fa -o contigs.db -T 12 -n 'Co-assembly wheeze asthma'
+anvi-gen-contigs-database -f contigs-fixed.fa -o contigs.db -T 12 -n 'Shotgun Sequencing'
+```
+
+At this stage you should transfer your outputs to a local computer (rather than the cluster) so you can use the interactive visualisation tools not available on the cluster.
+
+The most efficient way to do this is with rclone &ndash; see [here]() for installation instructions.
+
+```bash
+# Navigate to local folder you want to transfer data into
+cd [/path/to/local/anvio]
+
+# Sync cluster files into the local folder
+rclone sync -v massive:mf33_scratch/Matt/ShotgunSequencing/anvio/ .
 ```
 
 ## Citation
