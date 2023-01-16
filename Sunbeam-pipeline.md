@@ -202,7 +202,7 @@ You are now finally ready to use MetaLAFFA. Don't forget the `--use-cluster` fla
 
 ### Installation
 
-Anvi'o provides detailed installation instruction [here](https://anvio.org/install/).
+Anvi'o provides detailed installation instruction [here](https://anvio.org/install/). You will want to have this installed on **both** the cluster and your local computer.
 
 Once you have followed the instructions, whenever you want to use the Anvi'o tools, simply activate the environment.
 
@@ -229,12 +229,17 @@ Firstly we need to reformat the coassembly file as Anvi'o requires simple header
 
 * The `-T` argument in `anvi-gen-contigs-database` specifies the number of processors to use, while the `-n` argument allows you to give a project name.
 
+Then we will run the hidden Markov models (HMM) to decorate our contigs database with hits from HMM models that ship with the platform (which, at this point, constitute multiple published bacterial single-copy gene collections).
+
 ```bash
 # Reformat fasta file and filter for contigs >1000
 anvi-script-reformat-fasta all_final_contigs.fa -o contigs-fixed.fa -l 1000 --simplify-names
 
 # Create a contig database
 anvi-gen-contigs-database -f contigs-fixed.fa -o contigs.db -T 12 -n 'Shotgun Sequencing'
+
+# Run hmms (hidden markov models using single-copy core gene collections)
+anvi-run-hmms -c contigs.db -T 12
 ```
 
 At this stage you should transfer your outputs to a local computer (rather than the cluster) so you can use the interactive visualisation tools not available on the cluster.
@@ -242,11 +247,40 @@ At this stage you should transfer your outputs to a local computer (rather than 
 The most efficient way to do this is with rclone &ndash; see [here]() for installation instructions.
 
 ```bash
+# {LOCAL}
 # Navigate to local folder you want to transfer data into
 cd [/path/to/local/anvio]
 
 # Sync cluster files into the local folder
 rclone sync -v massive:mf33_scratch/Matt/ShotgunSequencing/anvio/ .
+```
+
+Now that we have our files locally too, we can view the contig statistics.
+
+```bash
+# {LOCAL}
+# Have a look at contig stats
+anvi-display-contigs-stats contigs.db
+```
+
+Let's head back to the cluster and run the NCBI clusters of orthologous genes (COGs) steps to annotate genes with functions.
+
+```bash
+# Install COGs database (only the first time)
+anvi-setup-ncbi-cogs -T 12
+
+# Run COGs to annotate genes with functions
+anvi-run-ncbi-cogs -c contigs.db -T 12 --sensitive
+```
+
+
+
+```
+# Get amino acid sequences
+anvi-get-sequences-for-gene-calls -c contigs.db --get-aa-sequences -o amino-acid-sequences.fa
+
+# Use eggNOG database and emapper for functional annotation
+anvi-script-run-eggnog-mapper -c contigs.db -T 12 --annotation amino-acid-sequences.fa.emapper.annotations --use-version 1.0.3
 ```
 
 ## Citation
