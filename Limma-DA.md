@@ -1,5 +1,23 @@
 # Differential abundance testing
 
+## Table of contents
+
+- [Differential abundance testing](#differential-abundance-testing)
+  - [Table of contents](#table-of-contents)
+  - [Limma wrapper function for differential abundance testing](#limma-wrapper-function-for-differential-abundance-testing)
+    - [Arguments for `bio_limma()`](#arguments-for-bio_limma)
+    - [Function output](#function-output)
+    - [Continuous example](#continuous-example)
+    - [Splitting a phyloseq object for differential abundance analysis](#splitting-a-phyloseq-object-for-differential-abundance-analysis)
+      - [Creating the master list](#creating-the-master-list)
+      - [Looping through the master list to test for DA taxa](#looping-through-the-master-list-to-test-for-da-taxa)
+  - [Limma model selection](#limma-model-selection)
+    - [Arguments for `limma_best_model()`](#arguments-for-limma_best_model)
+    - [Function output](#function-output-1)
+    - [Example](#example)
+    - [Use of the output within `bio_limma()`](#use-of-the-output-within-bio_limma)
+
+
 ## Limma wrapper function for differential abundance testing
 
 Say we now want to see whether there are bacteria that are differentially abundant according to a sample metadata variable we have available. Perhaps we have information about an individual's age at sampling, or we have some grouping information. This information can be input into a custom wrapper function around the popular `limma` package we provide here, called [`bio_limma()`](./bio_limma.R).

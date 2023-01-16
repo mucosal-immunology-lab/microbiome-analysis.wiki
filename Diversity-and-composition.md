@@ -1,5 +1,21 @@
 # Analysis of diversity and composition
 
+## Table of contents
+
+- [Analysis of diversity and composition](#analysis-of-diversity-and-composition)
+  - [Table of contents](#table-of-contents)
+  - [Alpha diversity](#alpha-diversity)
+    - [Example: longitudinal experiment with two groups](#example-longitudinal-experiment-with-two-groups)
+  - [Beta diversity](#beta-diversity)
+  - [Taxonomic composition](#taxonomic-composition)
+    - [Data preparation](#data-preparation)
+    - [Taxonomic barplot by group](#taxonomic-barplot-by-group)
+    - [Taxonomic composition by individual](#taxonomic-composition-by-individual)
+  - [Ratios between bacterial phyla](#ratios-between-bacterial-phyla)
+    - [Arguments for `phyla_ratios()`](#arguments-for-phyla_ratios)
+    - [Function output](#function-output)
+
+
 ## Alpha diversity
 
 Alpha diversity represents **within-sample** diversity. We can now make use of the Shannon diversity metric information we added to our phyloseq objects earlier to investigate whether there are changes based on some sample metadata of our choosing. 

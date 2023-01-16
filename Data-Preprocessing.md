@@ -1,5 +1,26 @@
 # Data preprocessing
 
+## Table of contents
+
+- [Data preprocessing](#data-preprocessing)
+  - [Table of contents](#table-of-contents)
+  - [Processing of raw data](#processing-of-raw-data)
+  - [Downstream preprocessing - 16S rRNA amplicon sequencing](#downstream-preprocessing---16s-rrna-amplicon-sequencing)
+    - [Load bacterial 16S data](#load-bacterial-16s-data)
+    - [Prepare metadata](#prepare-metadata)
+    - [Import data into a phyloseq object](#import-data-into-a-phyloseq-object)
+  - [Downstream preprocessing - Shotgun metagenomics](#downstream-preprocessing---shotgun-metagenomics)
+    - [Load Kraken2/Bracken output](#load-kraken2bracken-output)
+    - [Prepare metadata](#prepare-metadata-1)
+    - [Import data into a phyloseq object](#import-data-into-a-phyloseq-object-1)
+  - [Filtering and normalisation](#filtering-and-normalisation)
+    - [Diversity](#diversity)
+    - [Normalisation](#normalisation)
+    - [Write OTU tables to `.csv` files](#write-otu-tables-to-csv-files)
+    - [Data agglomeration](#data-agglomeration)
+  - [Next steps](#next-steps)
+
+
 ## Processing of raw data
 
 Please refer to the relevant pipeline for processing of raw sequencing reads:
