@@ -2,9 +2,31 @@
 
 This pipeline is based on Sunbeam and MetaLAFFA pipelines, which provide flexible Snakemake workflows for shotgun metagenomics analyses. The pipeline starts with Sunbeam for fastq files cleaning, host reads decontamination, and taxonomic profiling. MetaLAFFA tool is then used for functional profiling of the decontaminated reads. Anvi'o allows for analysis of the co-assembled shotgun sequencing reads by creating metagenome-assembled genomes (MAGs) and providing tools for subsequent analysis.
 
-1. [SUNBEAM: Host reads decontamination and taxonomy profiling](#1-sunbeam-host-reads-decontamination-and-taxonomy-profiling)
-2. [MetaLAFFA: Functional profiling](#2-metalaffa-functional-profiling)
-3. [Anvi'o: Assembly-based metagenomic and pangenomic profiling](#3-anvio-assembly-based-metagenomic-and-pangenomic-profiling)
+## Table of contents
+
+- [Using the shotgun-sunbeam pipeline for shotgun metagenomics sequencing](#using-the-shotgun-sunbeam-pipeline-for-shotgun-metagenomics-sequencing)
+  - [Table of contents](#table-of-contents)
+  - [Working on the cluster](#working-on-the-cluster)
+  - [1) SUNBEAM: Host reads decontamination and taxonomy profiling](#1-sunbeam-host-reads-decontamination-and-taxonomy-profiling)
+    - [Installing Sunbeam on the cluster](#installing-sunbeam-on-the-cluster)
+    - [Installing extensions](#installing-extensions)
+    - [Databases](#databases)
+    - [Initialise your sunbeam project](#initialise-your-sunbeam-project)
+    - [Running sunbeam](#running-sunbeam)
+    - [Getting host versus non-host read counts](#getting-host-versus-non-host-read-counts)
+  - [2) MetaLAFFA: Functional profiling](#2-metalaffa-functional-profiling)
+    - [Installation](#installation)
+    - [Databases installation](#databases-installation)
+    - [Creation a new metalaffa project folder](#creation-a-new-metalaffa-project-folder)
+    - [Change configuration files to run MetaLAFFA on the cluster](#change-configuration-files-to-run-metalaffa-on-the-cluster)
+    - [Running MetaLAFFA](#running-metalaffa)
+  - [3) Anvi'o: Assembly-based metagenomic and pangenomic profiling](#3-anvio-assembly-based-metagenomic-and-pangenomic-profiling)
+    - [Installation](#installation-1)
+    - [Perform Sunbeam pipeline assembly and coassembly steps](#perform-sunbeam-pipeline-assembly-and-coassembly-steps)
+    - [Generate contigs database](#generate-contigs-database)
+  - [Citation](#citation)
+  - [Rights](#rights)
+
 
 ## Working on the cluster
 
