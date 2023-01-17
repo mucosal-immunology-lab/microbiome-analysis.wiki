@@ -397,6 +397,8 @@ mkdir -p emapper-results tmp
 emapper.py -i amino-acid-sequences.fa --output amino-acid-sequences.fa --itype proteins -m diamond --data_dir /home/mmacowan/mf33/Databases/eggNOG --output_dir ./emapper-results --temp_dir ./tmp --cpu 12
 ```
 
+Now we have the results, we can import them into our `contigs.db` database.
+
 ```bash
 # Use eggNOG database and emapper for functional annotation
 anvi-script-run-eggnog-mapper -c contigs.db -T 12 --annotation ./emapper-results/amino-acid-sequences.fa.emapper.annotations --use-version 2.1.6
