@@ -24,6 +24,8 @@ This pipeline is based on Sunbeam and MetaLAFFA pipelines, which provide flexibl
     - [Installation](#installation-1)
     - [Perform Sunbeam pipeline assembly and coassembly steps](#perform-sunbeam-pipeline-assembly-and-coassembly-steps)
     - [Generate contigs database](#generate-contigs-database)
+    - [Map reads to the coassembly](#map-reads-to-the-coassembly)
+    - [Run NCBI COGs step](#run-ncbi-cogs-step)
   - [Citation](#citation)
   - [Rights](#rights)
 
@@ -262,6 +264,57 @@ Now that we have our files locally too, we can view the contig statistics.
 # Have a look at contig stats
 anvi-display-contigs-stats contigs.db
 ```
+
+### Map reads to the coassembly
+
+Among other things (like enabling variant detection), mapping our reads for each sample to the coassembly gives us coverage information for each contig in each sample, which will help us with our efforts to recover metagenome-assembled genomes (MAGs).
+
+We first need to use bowtie2 to create an index from our `contigs-fixed.fa` file. This tool should have been installed when you installed Anvi'o.
+
+```bash
+bowtie2-build contigs-fixed.fa assembly
+```
+
+Now we can loop through our samples and map our individual samples to the coassembly. We can do this with the following code. You will need to adjust the file paths as required.
+
+The indexed coassembly should now be present in your current folder as `assembly.1.bt2`, `assembly.2.bt2` etc. You need to use `./assembly` for the `-x` argument of `bowtie2`. Or rather, if you have done things exactly as above, there is no need to change anything!
+
+```bash
+#!/bin/bash
+
+# A simple loop to serially map all samples.
+
+# How many threads should each mapping task use?
+NUM_THREADS=8
+
+# Create a directory for mapping results if it doesn't exist
+mkdir -p mapping
+
+# This assumes that your main Sunbeam folder is the parent folder 
+# of your current "anvio" folder, and that you have not renamed 
+# the samples.csv file created by sunbeam init
+for sample in `awk -F, 'BEGIN {OFS=","} { print $1 }' ../samples.csv`
+do
+    if [ "$sample" == "sample" ]; then continue; fi
+    
+    # you need to make sure you "ls 01_QC/*QUALITY_PASSED_R1*" returns R1 files for all your samples in samples.csv
+    R1s=`ls /home/mmacowan/mf33_scratch/Matt/ShotgunSequencing/sunbeam_output/qc/decontam/$sample*_1* | python -c 'import sys; print(",".join([x.strip() for x in sys.stdin.readlines()]))'`
+    R2s=`ls /home/mmacowan/mf33_scratch/Matt/ShotgunSequencing/sunbeam_output/qc/decontam/$sample*_2* | python -c 'import sys; print(",".join([x.strip() for x in sys.stdin.readlines()]))'`
+    
+    echo "Running:" $R1s
+    echo "Running:" $R2s
+    
+    bowtie2 --threads $NUM_THREADS -x ./assembly -1 $R1s -2 $R2s --no-unal -S mapping/$sample.sam
+    samtools view -F 4 -bS mapping/$sample.sam > mapping/$sample-RAW.bam
+    anvi-init-bam mapping/$sample-RAW.bam -o mapping/$sample.bam
+    rm mapping/$sample.sam mapping/$sample-RAW.bam
+done
+
+# Mapping is done, and we no longer need bowtie2-build files
+rm mapping/*.bt2
+```
+
+### Run NCBI COGs step
 
 Let's head back to the cluster and run the NCBI clusters of orthologous genes (COGs) steps to annotate genes with functions.
 

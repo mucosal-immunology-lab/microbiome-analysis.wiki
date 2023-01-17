@@ -78,7 +78,7 @@ blastdbs:
     
 mapping:
   suffix: mapping
-  genomes_fp: /fs03/mf33/Matt/semple_tbi/sunbeam_output/assembly/megahit
+  genomes_fp: /fs03/mf33/Matt/ShotgunSequencing/anvio/contigs-fixed.fa
   samtools_opts: ''
   threads: 16
   
