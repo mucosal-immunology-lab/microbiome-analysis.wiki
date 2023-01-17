@@ -29,6 +29,7 @@ This pipeline is based on Sunbeam and MetaLAFFA pipelines, which provide flexibl
     - [Map reads to the coassembly](#map-reads-to-the-coassembly)
       - [Mapping reads with Sunbeam](#mapping-reads-with-sunbeam)
       - [Mapping reads with bash loops and bowtie2](#mapping-reads-with-bash-loops-and-bowtie2)
+    - [Extract protein sequences and eggNOG functional annotations](#extract-protein-sequences-and-eggnog-functional-annotations)
   - [Citation](#citation)
   - [Rights](#rights)
 
@@ -371,12 +372,34 @@ done
 rm mapping/*.bt2
 ```
 
+### Extract protein sequences and eggNOG functional annotations
+
+We will now extract the translated protein sequences for our genes calls, and output the result to a new file called `amino-acid-sequences.fa`.
+
 ```bash
 # Get amino acid sequences
 anvi-get-sequences-for-gene-calls -c contigs.db --get-aa-sequences -o amino-acid-sequences.fa
+```
 
+Secondly, we can use this file with eggNOG-mapper to get an idea about the functionality of our gene calls, and then use another Anvi'o function `anvi-script-run-eggnog-mapper` to import the results. For installation instructions for eggNOG-mapper, see [here](https://github.com/eggnogdb/eggnog-mapper/wiki/eggNOG-mapper-v2.1.5-to-v2.1.8). You will need to make sure you have the eggNOG DIAMOND database installed as per their instructions.
+
+```bash
+#!/bin/bash
+#SBATCH --job-name=eggnog_bac
+#SBATCH --account=of33
+#SBATCH --time=4:00:00
+#SBATCH --mem-per-cpu=8G
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=12
+#SBATCH --partition=genomics
+#SBATCH --qos=genomics
+mkdir -p emapper-results tmp
+emapper.py -i amino-acid-sequences.fa --output amino-acid-sequences.fa --itype proteins -m diamond --data_dir /home/mmacowan/mf33/Databases/eggNOG --output_dir ./emapper-results --temp_dir ./tmp --cpu 12
+```
+
+```bash
 # Use eggNOG database and emapper for functional annotation
-anvi-script-run-eggnog-mapper -c contigs.db -T 12 --annotation amino-acid-sequences.fa.emapper.annotations --use-version 1.0.3
+anvi-script-run-eggnog-mapper -c contigs.db -T 12 --annotation ./emapper-results/amino-acid-sequences.fa.emapper.annotations --use-version 2.1.6
 ```
 
 ## Citation
