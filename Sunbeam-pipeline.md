@@ -275,7 +275,7 @@ anvi-run-ncbi-cogs -c contigs.db -T 12 --sensitive
 
 
 
-```
+```bash
 # Get amino acid sequences
 anvi-get-sequences-for-gene-calls -c contigs.db --get-aa-sequences -o amino-acid-sequences.fa
 
