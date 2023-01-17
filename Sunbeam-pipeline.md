@@ -23,9 +23,12 @@ This pipeline is based on Sunbeam and MetaLAFFA pipelines, which provide flexibl
   - [3) Anvi'o: Assembly-based metagenomic and pangenomic profiling](#3-anvio-assembly-based-metagenomic-and-pangenomic-profiling)
     - [Installation](#installation-1)
     - [Perform Sunbeam pipeline assembly and coassembly steps](#perform-sunbeam-pipeline-assembly-and-coassembly-steps)
+      - [Start a new Anvi'o folder (anvio) for your project](#start-a-new-anvio-folder-anvio-for-your-project)
     - [Generate contigs database](#generate-contigs-database)
-    - [Map reads to the coassembly](#map-reads-to-the-coassembly)
     - [Run NCBI COGs step](#run-ncbi-cogs-step)
+    - [Map reads to the coassembly](#map-reads-to-the-coassembly)
+      - [Mapping reads with Sunbeam](#mapping-reads-with-sunbeam)
+      - [Mapping reads with bash loops and bowtie2](#mapping-reads-with-bash-loops-and-bowtie2)
   - [Citation](#citation)
   - [Rights](#rights)
 
@@ -220,9 +223,20 @@ sunbeam run --configfile sunbeam_config.yml --cluster "sbatch --job-name=sunbeam
 
 # Coassembly - produces a single file with all contiguous sequences
 sunbeam run --configfile sunbeam_config.yml --cluster "sbatch --job-name=sunbeam_all_coassembly --account=of33 --time=04:00:00 --mem-per-cpu=8G --ntasks=1 --cpus-per-task=20 --partition=genomics --qos=genomics" -j 8 -w 60 -p --use-conda all_coassemble --rerun-incomplete --max-jobs-per-second 1 --keep-going
+```
 
-# All mapping - maps coassembly back to the original sequences
-sunbeam run --configfile sunbeam_config.yml --cluster "sbatch --job-name=sunbeam_all_mapping --account=of33 --time=04:00:00 --mem-per-cpu=8G --ntasks=1 --cpus-per-task=20 --partition=genomics --qos=genomics" -j 8 -w 60 -p all_mapping --max-jobs-per-second 1 --keep-going
+#### Start a new Anvi'o folder (anvio) for your project
+
+Anvi'o will create a lot of output files. Therefore it is a good idea to create a new folder specifically for these analyses.
+
+We will create this new folder within the main project directory, i.e. the one that contains the `sunbeam_config.yml` and `samples.csv` files.
+
+```bash
+# While in the main project directory...
+mkdir anvio; cd anvio
+
+# Copy the coassembly into the new folder
+cp ../sunbeam_output/assembly/coassembly/all_final_contigs.fa .
 ```
 
 ### Generate contigs database
@@ -265,9 +279,52 @@ Now that we have our files locally too, we can view the contig statistics.
 anvi-display-contigs-stats contigs.db
 ```
 
+### Run NCBI COGs step
+
+Let's head back to the cluster and run the NCBI clusters of orthologous genes (COGs) steps to annotate genes with functions.
+
+```bash
+# Install COGs database (only the first time)
+anvi-setup-ncbi-cogs -T 12
+
+# Run COGs to annotate genes with functions
+anvi-run-ncbi-cogs -c contigs.db -T 12 --sensitive
+```
+
 ### Map reads to the coassembly
 
 Among other things (like enabling variant detection), mapping our reads for each sample to the coassembly gives us coverage information for each contig in each sample, which will help us with our efforts to recover metagenome-assembled genomes (MAGs).
+
+For this purpose we need to generate alignment BAM files for each of our individual samples.
+
+There are two possibilities here, and in theory you should be able to simply use the `all_mapping` tool from the Sunbeam pipeline, however this seems to not always work. Therefore, we discuss two potentials options: the default Sunbeam option, and the work-around using bash loops.
+
+#### Mapping reads with Sunbeam
+
+To map your reads with Sunbeam, the code is simple, and follows the same pattern as previous steps, such as the QC and taxonomic assignment steps.
+
+Before we can get this to work though, we need to edit the `sunbeam_config.yml` file to provide the location of the coassembly `contigs-fixed.fa` file. There is a section of this file called mapping, and it should be edited similar to the following example.
+
+* The `samtools_opts: '-F 4'` line instructs samtools to discard any unmapped reads and reduces overall file size.
+
+```bash
+mapping:
+  suffix: mapping
+  genomes_fp: /fs03/mf33/Matt/ShotgunSequencing/anvio/contigs-fixed.fa
+  samtools_opts: '-F 4'
+  threads: 16
+```
+
+From here, we can run the call to Sunbeam's `all_mapping` tool.
+
+```bash
+# All mapping - maps coassembly back to the original sequences
+sunbeam run --configfile sunbeam_config.yml --cluster "sbatch --job-name=sunbeam_all_mapping --account=of33 --time=04:00:00 --mem-per-cpu=8G --ntasks=1 --cpus-per-task=20 --partition=genomics --qos=genomics" -j 8 -w 60 -p all_mapping --max-jobs-per-second 1 --keep-going
+```
+
+If this doesn't work, i.e. there is no subdirectory created within `sunbeam_output` called `mapping`, then proceed with the alternative method below.
+
+#### Mapping reads with bash loops and bowtie2
 
 We first need to use bowtie2 to create an index from our `contigs-fixed.fa` file. This tool should have been installed when you installed Anvi'o.
 
@@ -275,7 +332,7 @@ We first need to use bowtie2 to create an index from our `contigs-fixed.fa` file
 bowtie2-build contigs-fixed.fa assembly
 ```
 
-Now we can loop through our samples and map our individual samples to the coassembly. We can do this with the following code. You will need to adjust the file paths as required.
+Now we can loop through our samples and map our individual samples to the coassembly. We can do this with the following code. You may need to adjust the base file paths for `R1s` and `R2s` as required if the relative paths don't work for you.
 
 The indexed coassembly should now be present in your current folder as `assembly.1.bt2`, `assembly.2.bt2` etc. You need to use `./assembly` for the `-x` argument of `bowtie2`. Or rather, if you have done things exactly as above, there is no need to change anything!
 
@@ -298,8 +355,8 @@ do
     if [ "$sample" == "sample" ]; then continue; fi
     
     # you need to make sure you "ls 01_QC/*QUALITY_PASSED_R1*" returns R1 files for all your samples in samples.csv
-    R1s=`ls /home/mmacowan/mf33_scratch/Matt/ShotgunSequencing/sunbeam_output/qc/decontam/$sample*_1* | python -c 'import sys; print(",".join([x.strip() for x in sys.stdin.readlines()]))'`
-    R2s=`ls /home/mmacowan/mf33_scratch/Matt/ShotgunSequencing/sunbeam_output/qc/decontam/$sample*_2* | python -c 'import sys; print(",".join([x.strip() for x in sys.stdin.readlines()]))'`
+    R1s=`ls ../sunbeam_output/qc/decontam/$sample*_1* | python -c 'import sys; print(",".join([x.strip() for x in sys.stdin.readlines()]))'`
+    R2s=`ls ../sunbeam_output/qc/decontam/$sample*_2* | python -c 'import sys; print(",".join([x.strip() for x in sys.stdin.readlines()]))'`
     
     echo "Running:" $R1s
     echo "Running:" $R2s
@@ -313,20 +370,6 @@ done
 # Mapping is done, and we no longer need bowtie2-build files
 rm mapping/*.bt2
 ```
-
-### Run NCBI COGs step
-
-Let's head back to the cluster and run the NCBI clusters of orthologous genes (COGs) steps to annotate genes with functions.
-
-```bash
-# Install COGs database (only the first time)
-anvi-setup-ncbi-cogs -T 12
-
-# Run COGs to annotate genes with functions
-anvi-run-ncbi-cogs -c contigs.db -T 12 --sensitive
-```
-
-
 
 ```bash
 # Get amino acid sequences

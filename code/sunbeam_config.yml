@@ -79,7 +79,7 @@ blastdbs:
 mapping:
   suffix: mapping
   genomes_fp: /fs03/mf33/Matt/ShotgunSequencing/anvio/contigs-fixed.fa
-  samtools_opts: ''
+  samtools_opts: '-F 4'
   threads: 16
   
 download:
