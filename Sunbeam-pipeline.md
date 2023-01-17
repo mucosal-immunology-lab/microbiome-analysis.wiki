@@ -29,8 +29,6 @@ This pipeline is based on Sunbeam, MetaLAFFA, and Anvi'o pipelines, which provid
     - [Map reads to the coassembly](#map-reads-to-the-coassembly)
       - [Mapping reads with Sunbeam](#mapping-reads-with-sunbeam)
       - [Mapping reads with bash loops and bowtie2](#mapping-reads-with-bash-loops-and-bowtie2)
-      - [bowtie2 options](#bowtie2-options)
-      - [samtools options](#samtools-options)
     - [Extract protein sequences and eggNOG functional annotations](#extract-protein-sequences-and-eggnog-functional-annotations)
   - [Citation](#citation)
   - [Rights](#rights)
@@ -376,7 +374,7 @@ rm mapping/*.bt2
 
 A breakdown of the code (in case you want to edit this) is as follows:
 
-#### bowtie2 options
+**bowtie2 options**:
 
 * **--threads(-p)**: specifies how many CPUs we want to use.
 * **-x**: the "basename" of the index we built before; in our case it is called "assembly".
@@ -384,7 +382,7 @@ A breakdown of the code (in case you want to edit this) is as follows:
 * **--no-unal**: tells `bowtie2` we don't want to record the reads that don't align to save storage space.
 * **-S**: specifies the name out the output SAM file we want to use.
 
-#### samtools options
+**samtools options**:
 
 * **view**: is the subprogram of `samtools` that we are calling.
 * **-F 4**: exclude alignments with a `4` in the header - this is the marker for an unmapped read.
