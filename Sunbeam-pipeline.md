@@ -381,7 +381,7 @@ We will now extract the translated protein sequences for our genes calls, and ou
 anvi-get-sequences-for-gene-calls -c contigs.db --get-aa-sequences -o amino-acid-sequences.fa
 ```
 
-Secondly, we can use this file with eggNOG-mapper to get an idea about the functionality of our gene calls, and then use another Anvi'o function `anvi-script-run-eggnog-mapper` to import the results. For installation instructions for eggNOG-mapper, see [here](https://github.com/eggnogdb/eggnog-mapper/wiki/eggNOG-mapper-v2.1.5-to-v2.1.8). You will need to make sure you have the eggNOG DIAMOND database installed as per their instructions.
+Secondly, we can use this file with eggNOG-mapper to get an idea about the functionality of our gene calls, and then use another Anvi'o function `anvi-script-run-eggnog-mapper` to import the results. For eggNOG-mapper installation instructions, see [here](https://github.com/eggnogdb/eggnog-mapper/wiki/eggNOG-mapper-v2.1.5-to-v2.1.8). You will need to make sure you have the eggNOG DIAMOND database installed as per their instructions.
 
 ```bash
 #!/bin/bash
