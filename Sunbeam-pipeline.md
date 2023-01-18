@@ -29,6 +29,10 @@ This pipeline is based on Sunbeam, MetaLAFFA, and Anvi'o pipelines, which provid
     - [Map reads to the coassembly](#map-reads-to-the-coassembly)
       - [Mapping reads with Sunbeam](#mapping-reads-with-sunbeam)
       - [Mapping reads with bash loops and bowtie2](#mapping-reads-with-bash-loops-and-bowtie2)
+    - [Decontaminate samples using negative controls](#decontaminate-samples-using-negative-controls)
+      - [Create contig count tables for each sample](#create-contig-count-tables-for-each-sample)
+      - [Use R to prepare a phyloseq object from your counts](#use-r-to-prepare-a-phyloseq-object-from-your-counts)
+      - [Use R and decontam to identify contaminants](#use-r-and-decontam-to-identify-contaminants)
     - [Extract protein sequences and eggNOG functional annotations](#extract-protein-sequences-and-eggnog-functional-annotations)
   - [Citation](#citation)
   - [Rights](#rights)
@@ -390,6 +394,145 @@ A breakdown of the code (in case you want to edit this) is as follows:
 * **-S**: included just for backward compatability if the input is a SAM format file, but now `samtools` detected the file type itself.
 
 You may have also noticed that we snuck the `anvi-init-bam` step into the loop, which prepares out BAM files by sorting and indexing them :star_struck:. Conveniently, we then delete the intermediate files including the unsorted BAM files.
+
+### Decontaminate samples using negative controls
+
+If you have negative controls for your shotgun sequencing data, then you can decontaminate your samples using the R `decontam` package. We will describe here the process for doing this.
+
+#### Create contig count tables for each sample
+
+Firstly we need to run a bash loop on our BAM files from the previous step to create a counts table for the contig matches as follows. Create the new bash script in your main project directory, and it will create a new folder within your mapping folder filled with whitespace-delimited counts of each contig for each sample.
+
+```bash
+#!/bin/bash
+
+# Create a directory for mapping results if it doesn't exist
+mkdir -p mapping/alignment_counts
+
+# Generate contig counts
+for FILE_NAME in `ls mapping/*.bam`
+do
+    FILE="${FILE_NAME##*/}"
+    rm -f "mapping/alignment_counts/${FILE}_RNAME.txt"
+    samtools view "mapping/${FILE}" > "mapping/alignment_counts/tmp.txt"
+    echo "count  RNAME" >> "mapping/alignment_counts/${FILE}_RNAME.txt"
+    cut -f 3 "mapping/alignment_counts/tmp.txt" | sort | uniq -c >> "mapping/alignment_counts/${FILE}_RNAME.txt"
+    rm "mapping/alignment_counts/tmp.txt"
+done
+```
+
+#### Use R to prepare a phyloseq object from your counts
+
+We will read in each of the contig alignment counts into a list element, adding the sample name as a third column via the `mutate` function. We need to use `read_table` here because the way that the bash `uniq -c` function outputs the data includes an initial right-aligned column for the counts, and then a second left-aligned column for the contig IDs. Therefore the usual `read_csv` or `read_tsv` functions cannot handle this.
+
+```R
+# Set base file path of alignment read counts
+base_fp <- here('anvio', 'mapping', 'alignment_counts')
+
+# Read files into a list
+alignment_counts_filenames <- list.files(path = base_fp, pattern = '.txt')
+alignment_counts_raw <- list()
+for (file in alignment_counts_filenames) {
+  sample_name <- gsub('.bam_RNAME.txt', '', file)
+  alignment_counts_raw[[sample_name]] <- read_table(here(base_fp, file), col_types = 'nc') %>%
+    mutate(sample = sample_name)
+}
+```
+
+From here, we will combine the list element via `rbind` using the `do.call` function, and pivot the data wider which in one step gives us the count table structure :tada: From here, we will replace all of the `NA` values (i.e. contigs that didn't appear in a sample) with `0`. Next, creating a column with contig IDs as numeric data will let us reorder the contigs numerically &ndash; after ordering we can delete this as we no longer need it.
+
+```R
+# Reformat list into a single wide data.frame
+alignment_counts <- do.call(rbind, alignment_counts_raw) %>%
+  remove_rownames() %>%
+  pivot_wider(names_from = 'sample', values_from = 'count') %>%
+  replace(is.na(.), 0)  %>% # fill in all the gaps with zero
+  mutate(contig_num = as.numeric(gsub('c_0*', '', RNAME))) %>% # create column to order contigs numerically
+  arrange(contig_num) %>%
+  dplyr::select(-contig_num) %>%
+  column_to_rownames(var = 'RNAME')
+```
+
+We are assuming here that you have a set of metadata for your samples and negative controls, with rownames identical to the sample names used for sequencing. As such, we will reorder the samples to match the metadata order, double check that the sample names are identical, and then incorporate the data into a phyloseq object. For this purpose we also need to create the contig ID version of a `phyloseq` `tax_table`.
+
+```R
+# Match column order to metadata
+alignment_counts <- alignment_counts[, rownames(metadata_filtered)]
+identical(colnames(alignment_counts), rownames(metadata_filtered))
+
+# Generate a "taxonomy" table for the contig data
+contig_df <- data.frame('contig_id' = rownames(alignment_counts), row.names = rownames(alignment_counts))
+
+# Assemble contig counts into a phyloseq object
+OTU <- otu_table(alignment_counts, taxa_are_rows = TRUE)
+META <- sample_data(metadata_filtered)
+sample_names(META) <- colnames(alignment_counts)
+TAX <- tax_table(as.matrix(contig_df))
+
+contig_data_raw <- phyloseq(OTU, META, TAX)
+
+saveRDS(contig_data_raw, here(base_fp, 'contig_alignment_counts_ps.rds'))
+```
+
+#### Use R and decontam to identify contaminants
+
+To do this, we will use the `decontam` package available from Bioconductor. This method uses the prevalence (presence/absence across samples) of each sequence feature in true positive samples compared to those in negative controls to identify contaminants. Because we want to be strict with this, we will use the special prevalence threshold value of `0.5`, which identifies contaminants as anything more prevalent in negative controls than in true samples.
+
+```R
+# Recover phyloseq object
+base_fp <- here('anvio', 'mapping', 'alignment_counts')
+contig_data_raw <- readRDS(here(base_fp, 'contig_alignment_counts_ps.rds'))
+
+# Re-identify the negative controls
+sample_data(contig_data_raw)$is_neg <- sample_data(contig_data_raw)$sample_type == 'negative_control'
+contamdf_prev <- isContaminant(contig_data_raw, method = 'prevalence', neg = 'is_neg', threshold = 0.5)
+table(contamdf_prev$contaminant)
+```
+
+We can see how many contigs were identified as contaminants with the `table` function above, but we can also generate a plot to visualise this, as shown below.
+
+```R
+# Make phyloseq object of presence-absence in negative controls and true samples
+ps_pa <- transform_sample_counts(contig_data_raw, function(abund) 1 * (abund > 0))
+ps_pa_pos <- subset_samples(ps_pa, is_neg == FALSE) # only true samples
+ps_pa_neg <- subset_samples(ps_pa, is_neg == TRUE) # only negative controls
+
+# Make data.frame of prevalence in positive and negative samples
+df_pa <- data.frame('pa_pos' = taxa_sums(ps_pa_pos), 
+                    'pa_neg' = taxa_sums(ps_pa_neg),
+                    'contaminant' = contamdf_prev$contaminant)
+
+# Visualise the contaminants
+(decontam_plot <- ggplot(data = df_pa, aes(x = pa_neg, y = pa_pos)) + 
+    geom_point(aes(colour = contaminant, fill = contaminant), 
+               shape = 21, alpha = 0.5, 
+               position = position_jitter(width = 0.05, height = 0.05)) +
+    geom_abline(slope = 9, linetype = 2) +
+    scale_fill_npg(name = 'Contaminant') +
+    scale_colour_npg(name = 'Contaminant') +
+    labs(title = 'Decontam results',
+         subtitle = 'Prevalence method threshold: 0.5',
+         x = 'Prevalence (Negative Controls)',
+         y = 'Prevalence (True Samples)')
+)
+ggsave(here('figures', '01_decontam', 'contaminant_scatter.pdf'), decontam_plot,
+       width = 18, height = 14, units = 'cm')
+```
+
+<div align="center">
+  <img src="./assets/contaminant_scatter.jpg", width=75%>
+</div>
+
+From here, we will remove the contaminant contigs from the phyloseq object, and save it to an RDS file.
+
+```R
+# Remove contaminants
+contig_data_clean <- prune_taxa(!contamdf_prev$contaminant, contig_data_raw)
+
+# Keep only samples
+contig_data_clean <- subset_samples(contig_data_clean, is_neg == FALSE)
+saveRDS(contig_data_clean, here('output', '01_decontam', 'contig_data_clean_decontam.rds'))
+```
 
 ### Extract protein sequences and eggNOG functional annotations
 
