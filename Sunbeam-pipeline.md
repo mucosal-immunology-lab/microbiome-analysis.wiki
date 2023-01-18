@@ -33,6 +33,8 @@ This pipeline is based on Sunbeam, MetaLAFFA, and Anvi'o pipelines, which provid
       - [Create contig count tables for each sample](#create-contig-count-tables-for-each-sample)
       - [Use R to prepare a phyloseq object from your counts](#use-r-to-prepare-a-phyloseq-object-from-your-counts)
       - [Use R and decontam to identify contaminants](#use-r-and-decontam-to-identify-contaminants)
+      - [Clean your contigs FASTA](#clean-your-contigs-fasta)
+    - [Re-prepare your contigs database](#re-prepare-your-contigs-database)
     - [Extract protein sequences and eggNOG functional annotations](#extract-protein-sequences-and-eggnog-functional-annotations)
   - [Citation](#citation)
   - [Rights](#rights)
@@ -535,6 +537,28 @@ contig_data_clean <- prune_taxa(!contamdf_prev$contaminant, contig_data_raw)
 contig_data_clean <- subset_samples(contig_data_clean, is_neg == FALSE)
 saveRDS(contig_data_clean, here('output', '01_decontam', 'contig_data_clean_decontam.rds'))
 ```
+
+#### Clean your contigs FASTA
+
+Now that we have a list of all the remaining contigs we want to keep, we will filter our `contigs-fixed.fa` file, using the [`phylotools`](https://rdrr.io/cran/phylotools/) package to read and write the FASTA file.
+
+```R
+# Read in the contigs file
+contigs_fixed <- phylotools::read.fasta(file = here('anvio', 'contigs-fixed.fa'))
+
+# Filter the contigs using the contig IDs from your decontaminated phyloseq
+contigs_to_keep <- as.vector(tax_table(contig_data_clean)[,1])
+contigs_fixed <- contigs_fixed %>%
+  dplyr::filter(seq.name %in% contigs_to_keep)
+saveRDS(contigs_fixed, here('output', '01_decontam', 'contigs_fixed_fasta_df.rds'))
+
+# Rewrite the contigs back to FASTA format
+phylotools::dat2fasta(contigs_fixed, here('anvio', 'contigs-clean.fa'))
+```
+
+### Re-prepare your contigs database
+
+Now that we have a clean contigs FASTA file, we need to go back and re-do the steps above, from [generating the contigs database](#generate-contigs-database) down to [mapping the reads](#mapping-reads-with-bash-loops-and-bowtie2). We already have our cleaned counts data ready for use in R however, so we don't have to redo anything there.
 
 ### Extract protein sequences and eggNOG functional annotations
 
