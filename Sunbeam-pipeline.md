@@ -485,6 +485,8 @@ contig_data_raw <- readRDS(here(base_fp, 'contig_alignment_counts_ps.rds'))
 
 # Re-identify the negative controls
 sample_data(contig_data_raw)$is_neg <- sample_data(contig_data_raw)$sample_type == 'negative_control'
+
+# Run the isContaminant function
 contamdf_prev <- isContaminant(contig_data_raw, method = 'prevalence', neg = 'is_neg', threshold = 0.5)
 table(contamdf_prev$contaminant)
 ```
