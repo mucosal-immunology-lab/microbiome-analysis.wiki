@@ -393,7 +393,7 @@ A breakdown of the code (in case you want to edit this) is as follows:
 * **-b**: output file in the BAM format.
 * **-S**: included just for backward compatability if the input is a SAM format file, but now `samtools` detected the file type itself.
 
-You may have also noticed that we snuck the `anvi-init-bam` step into the loop, which prepares out BAM files by sorting and indexing them :star_struck:. Conveniently, we then delete the intermediate files including the unsorted BAM files.
+You may have also noticed that we snuck the `anvi-init-bam` step into the loop, which prepares our BAM files by sorting and indexing them :star_struck:. Conveniently, we then delete the intermediate files including the unsorted BAM files.
 
 ### Decontaminate samples using negative controls
 
