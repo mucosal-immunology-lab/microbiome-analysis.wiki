@@ -274,8 +274,8 @@ The most efficient way to do this is with rclone &ndash; see [here]() for instal
 # Navigate to local folder you want to transfer data into
 cd [/path/to/local/anvio]
 
-# Sync cluster files into the local folder
-rclone sync -v massive:mf33_scratch/Matt/ShotgunSequencing/anvio/ .
+# Copy cluster files into the local folder
+rclone copy -v massive:mf33_scratch/Matt/ShotgunSequencing/anvio/ .
 ```
 
 Now that we have our files locally too, we can view the contig statistics.
@@ -559,6 +559,13 @@ phylotools::dat2fasta(contigs_fixed, here('anvio', 'contigs-clean.fa'))
 ### Re-prepare your contigs database
 
 Now that we have a clean contigs FASTA file, we need to go back and re-do the steps above, from [generating the contigs database](#generate-contigs-database) down to [mapping the reads](#mapping-reads-with-bash-loops-and-bowtie2). We already have our cleaned counts data ready for use in R however, so we don't have to redo anything there.
+
+You can quickly copy everything new back from your local computer to the cluster with `rclone` while you are inside your main Anvi'o project directory.
+
+```bash
+# Copy cluster files into the local folder
+rclone copy -v . massive:mf33_scratch/Matt/ShotgunSequencing/anvio/
+```
 
 ### Extract protein sequences and eggNOG functional annotations
 
