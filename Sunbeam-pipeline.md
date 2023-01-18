@@ -420,7 +420,10 @@ Now we have the results, we can import them into our `contigs.db` database.
 
 ```bash
 # Use eggNOG database and emapper for functional annotation
-anvi-script-run-eggnog-mapper -c contigs.db -T 12 --annotation ./emapper-results/amino-acid-sequences.fa.emapper.annotations --use-version 2.1.6
+anvi-script-run-eggnog-mapper -c contigs.db \
+  -T 12 \
+  --annotation emapper-results/amino-acid-sequences.fa.emapper.annotations \
+  --use-version 2.1.6
 ```
 
 ## Citation
