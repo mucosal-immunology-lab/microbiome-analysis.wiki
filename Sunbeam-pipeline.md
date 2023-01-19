@@ -25,7 +25,6 @@ This pipeline is based on Sunbeam, MetaLAFFA, and Anvi'o pipelines, which provid
     - [Perform Sunbeam pipeline assembly and coassembly steps](#perform-sunbeam-pipeline-assembly-and-coassembly-steps)
       - [Start a new Anvi'o folder (anvio) for your project](#start-a-new-anvio-folder-anvio-for-your-project)
     - [Generate contigs database](#generate-contigs-database)
-    - [Run NCBI COGs step](#run-ncbi-cogs-step)
     - [Map reads to the coassembly](#map-reads-to-the-coassembly)
       - [Mapping reads with Sunbeam](#mapping-reads-with-sunbeam)
       - [Mapping reads with bash loops and bowtie2](#mapping-reads-with-bash-loops-and-bowtie2)
@@ -35,6 +34,7 @@ This pipeline is based on Sunbeam, MetaLAFFA, and Anvi'o pipelines, which provid
       - [Use R and decontam to identify contaminants](#use-r-and-decontam-to-identify-contaminants)
       - [Clean your contigs FASTA](#clean-your-contigs-fasta)
     - [Re-prepare your contigs database](#re-prepare-your-contigs-database)
+    - [Run NCBI COGs step](#run-ncbi-cogs-step)
     - [Extract protein sequences and eggNOG functional annotations](#extract-protein-sequences-and-eggnog-functional-annotations)
   - [Citation](#citation)
   - [Rights](#rights)
@@ -284,18 +284,6 @@ Now that we have our files locally too, we can view the contig statistics.
 # {LOCAL}
 # Have a look at contig stats
 anvi-display-contigs-stats contigs.db
-```
-
-### Run NCBI COGs step
-
-Let's head back to the cluster and run the NCBI clusters of orthologous genes (COGs) steps to annotate genes with functions.
-
-```bash
-# Install COGs database (only the first time)
-anvi-setup-ncbi-cogs -T 12
-
-# Run COGs to annotate genes with functions
-anvi-run-ncbi-cogs -c contigs.db -T 12 --sensitive
 ```
 
 ### Map reads to the coassembly
@@ -569,13 +557,25 @@ rclone copy -v . massive:mf33_scratch/Matt/ShotgunSequencing/anvio/
 
 Unless you prefer to delete the original files to start completely fresh, it is suggested to add `-clean` to the end of your file names. This will however require you to adjust the code above to make use of the new, cleaned file. E.g. `contigs-clean.fa` etc.
 
+### Run NCBI COGs step
+
+Let's head back to the cluster and run the NCBI clusters of orthologous genes (COGs) steps to annotate genes with functions.
+
+```bash
+# Install COGs database (only the first time)
+anvi-setup-ncbi-cogs -T 12
+
+# Run COGs to annotate genes with functions
+anvi-run-ncbi-cogs -c contigs-clean.db -T 12 --sensitive
+```
+
 ### Extract protein sequences and eggNOG functional annotations
 
 We will now extract the translated protein sequences for our genes calls, and output the result to a new file called `amino-acid-sequences.fa`.
 
 ```bash
 # Get amino acid sequences
-anvi-get-sequences-for-gene-calls -c contigs.db --get-aa-sequences -o amino-acid-sequences.fa
+anvi-get-sequences-for-gene-calls -c contigs-clean.db --get-aa-sequences -o amino-acid-sequences.fa
 ```
 
 Secondly, we can use this file with eggNOG-mapper to get an idea about the functionality of our gene calls, and then use another Anvi'o function `anvi-script-run-eggnog-mapper` to import the results. For eggNOG-mapper installation instructions, see [here](https://github.com/eggnogdb/eggnog-mapper). You will need to make sure you have the eggNOG DIAMOND database installed as per their instructions.
@@ -594,7 +594,7 @@ mkdir -p emapper-results tmp
 emapper.py -i amino-acid-sequences.fa --output amino-acid-sequences.fa --itype proteins -m diamond --data_dir /home/mmacowan/mf33/Databases/eggNOG --output_dir ./emapper-results --temp_dir ./tmp --cpu 12
 ```
 
-Now we have the results, we can import them into our `contigs.db` database.
+Now we have the results, we can import them into our `contigs-clean.db` database.
 
 ```bash
 # Use eggNOG database and emapper for functional annotation
