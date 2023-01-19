@@ -567,6 +567,8 @@ You can quickly copy everything new back from your local computer to the cluster
 rclone copy -v . massive:mf33_scratch/Matt/ShotgunSequencing/anvio/
 ```
 
+Unless you prefer to delete the original files to start completely fresh, it is suggested to add `-clean` to the end of your file names. This will however require you to adjust the code above to make use of the new, cleaned file. E.g. `contigs-clean.fa` etc.
+
 ### Extract protein sequences and eggNOG functional annotations
 
 We will now extract the translated protein sequences for our genes calls, and output the result to a new file called `amino-acid-sequences.fa`.
