@@ -36,7 +36,14 @@ This pipeline is based on Sunbeam, MetaLAFFA, and Anvi'o pipelines, which provid
     - [Re-prepare your contigs database](#re-prepare-your-contigs-database)
     - [Run NCBI COGs step](#run-ncbi-cogs-step)
     - [Extract protein sequences and eggNOG functional annotations](#extract-protein-sequences-and-eggnog-functional-annotations)
-    - [Extract protein sequences and eggNOG functional annotations](#extract-protein-sequences-and-eggnog-functional-annotations-1)
+    - [Extract protein sequences and GhostKOALA functional annotations](#extract-protein-sequences-and-ghostkoala-functional-annotations)
+      - [Download the GhostKOALA parser and local tools](#download-the-ghostkoala-parser-and-local-tools)
+      - [The KEGG orthology table](#the-kegg-orthology-table)
+      - [Parsing the results from GhostKOALA](#parsing-the-results-from-ghostkoala)
+      - [Import the GhostKOALA functions](#import-the-ghostkoala-functions)
+    - [Profile your BAM files and then create a merged profile](#profile-your-bam-files-and-then-create-a-merged-profile)
+      - [Create the individual profiles from BAM files](#create-the-individual-profiles-from-bam-files)
+      - [Merge the profiles](#merge-the-profiles)
   - [Citation](#citation)
   - [Rights](#rights)
 
@@ -610,7 +617,115 @@ anvi-script-run-eggnog-mapper -c contigs.db \
   --use-version 2.1.6
 ```
 
-### Extract protein sequences and eggNOG functional annotations
+### Extract protein sequences and GhostKOALA functional annotations
+
+:ghost::koala:
+
+As with the eggNOG steps above, we will extract the translated protein sequences for our genes calls, and output the result to a new file called `amino-acid-sequences.fa`. The parser used by GhostKOALA for reading in FASTA files throws an error if we provide it with deflines starting with numbers, so again, we'll add a prefix to help.
+
+```bash
+# Get amino acid sequences
+anvi-get-sequences-for-gene-calls -c contigs-clean.db --get-aa-sequences -o amino-acid-sequences-gk.fa
+
+# Add genecall_ to the start of each defline
+sed -i 's/>/>genecall_/' amino-acid-sequences-gk.fa
+```
+
+Now, submit the `amino-acid-sequences-gk.fa` file to the [GhostKOALA webserver](http://www.kegg.jp/ghostkoala/). Click the 'Choose File' button beneath the section that says 'Upload query amino acid sequences in FASTA format'. 
+
+You will then be asked to provide an email address. You will receive an email and have to click a provided link to actually submit your job.
+
+#### Download the GhostKOALA parser and local tools
+
+Clone the GhostKOALA parser repository from GitHub.
+
+```bash
+# Create a new GhostKOALA folder within your main anvio folder
+mkdir GhostKOALA; cd GhostKOALA
+
+# Clone the GitHub repository into this new folder
+git clone https://github.com/edgraham/GhostKoalaParser.git
+```
+
+#### The KEGG orthology table
+
+There is a file in the parser folder called `KO_Orthology_ko00001.txt`, the head of it looks like this:
+
+| Metabolism | Overview | 01200 Carbon metabolism [PATH:ko01200] | K00844 | HK; hexokinase [EC:2.7.1.1] |
+|---|---|---|---|---|
+| Metabolism | Overview | 01200 Carbon metabolism [PATH:ko01200] | K12407 | GCK; glucokinase [EC:2.7.1.2] |
+| Metabolism | Overview | 01200 Carbon metabolism [PATH:ko01200] | K00845 | glk; glucokinase [EC:2.7.1.2] |
+| Metabolism | Overview | 01200 Carbon metabolism [PATH:ko01200] | K00886 | ppgK; polyphosphate glucokinase [EC:2.7.1.63] |
+| Metabolism | Overview | 01200 Carbon metabolism [PATH:ko01200] | K08074 | ADPGK; ADP-dependent glucokinase [EC:2.7.1.147] |
+
+#### Parsing the results from GhostKOALA
+
+The file you download from GhostKOALA will be called `user_ko.txt`; go ahead and change it to something more identifiable, such as `ghost-koala-results.txt` and then move it into the `GhostKOALA` folder.
+
+```bash
+# Convert the KEGG annotations for use with Anvi'o
+python GhostKoalaParser/KEGG-to-anvio \
+  --KeggDB GhostKoalaParser/samples/KO_Orthology_ko00001.txt \
+  -i ghost-koala-results.txt
+
+# Rename the output file
+mv KeggOrthology_Table1.txt ghost-koala-results-anvio.txt
+```
+
+#### Import the GhostKOALA functions
+
+We can head back to the main Anvi'o folder now, and simply call the following function:
+
+```bash
+anvi-import-functions -c contigs-clean.db -i GhostKOALA/ghost-koala-results-anvio.txt
+```
+
+### Profile your BAM files and then create a merged profile
+
+#### Create the individual profiles from BAM files
+
+In contrast to the contigs-db, an Anvi’o single-profile-db stores sample-specific information about contigs. Profiling a BAM file with Anvi’o using anvi-profile creates a single profile that reports properties for each contig in a single sample based on mapping results. Each single-profile-db links to a single contigs-db, and Anvi’o can merge single profiles that link to the same contigs database into merged profile database (which will be covered later).
+
+In other words, the profiling step makes sense of each BAM file separately by utilizing the information stored in the contigs database. It is one of the most critical (and also most complex and computationally demanding) steps of the metagenomic workflow.
+
+To this process for each of our samples, we will need to run the following bash script. You may want to change the name of the `profiled` folder to something like `profiled_2500` if you think you may need to test multiple minimum contig lengths. 2500 is the recommended minimum length, and although you can try shorter lengths, **NEVER** go below 1000.
+
+```bash
+#!/bin/bash
+
+# A simple loop to serially profile all samples.
+
+# How many threads should each mapping task use?
+NUM_THREADS=12
+
+# Create a directory for mapping results if it doesn't exist
+mkdir -p profiled
+
+# Profile each file
+for sample in `awk -F, 'BEGIN {OFS=","} { print $1 }' ../samples.csv`
+do
+    file="mapping-clean/$sample.bam"
+    output_name="profiled_$sample"
+    output_dir="profiled/$sample"
+    
+    echo $file
+    
+    anvi-profile -i $file \
+    -c contigs-clean.db \
+    --output-dir $output_dir \
+    --sample-name $output_name \
+    --min-contig-length=2500 \
+    -T $NUM_THREADS
+done
+```
+
+#### Merge the profiles
+
+Next we wil merge all of the Anvi'o profiles using the program `anvi-merge`. Change the main folder name if required, e.g. `profiled_2500`.
+
+```bash
+anvi-merge profiled/*/PROFILE.db -o MetaG-merge -c contigs.db --enforce-hierarchical-clustering
+```
 
 ## Citation
 
