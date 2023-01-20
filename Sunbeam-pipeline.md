@@ -36,6 +36,7 @@ This pipeline is based on Sunbeam, MetaLAFFA, and Anvi'o pipelines, which provid
     - [Re-prepare your contigs database](#re-prepare-your-contigs-database)
     - [Run NCBI COGs step](#run-ncbi-cogs-step)
     - [Extract protein sequences and eggNOG functional annotations](#extract-protein-sequences-and-eggnog-functional-annotations)
+    - [Extract protein sequences and eggNOG functional annotations](#extract-protein-sequences-and-eggnog-functional-annotations-1)
   - [Citation](#citation)
   - [Rights](#rights)
 
@@ -571,11 +572,16 @@ anvi-run-ncbi-cogs -c contigs-clean.db -T 12 --sensitive
 
 ### Extract protein sequences and eggNOG functional annotations
 
-We will now extract the translated protein sequences for our genes calls, and output the result to a new file called `amino-acid-sequences.fa`.
+***Do not use just yet... There seems to be an issue with the parser for the eggNOG-mapper outputs...*** :exploding_head: ***I'll come back to this later*** :thinking:
+
+We will now extract the translated protein sequences for our genes calls, and output the result to a new file called `amino-acid-sequences.fa`. Anvi'o also struggles to read back in eggNOG annotation outputs, so to help it match up the gene caller IDs, we need to add a `g` to the start of each defline of the FASTA file.
 
 ```bash
 # Get amino acid sequences
 anvi-get-sequences-for-gene-calls -c contigs-clean.db --get-aa-sequences -o amino-acid-sequences.fa
+
+# Because Anvi'o struggles to read eggNOG output, add 'g' to start of each line
+sed -i 's/>/>g_/' amino-acid-sequences.fa
 ```
 
 Secondly, we can use this file with eggNOG-mapper to get an idea about the functionality of our gene calls, and then use another Anvi'o function `anvi-script-run-eggnog-mapper` to import the results. For eggNOG-mapper installation instructions, see [here](https://github.com/eggnogdb/eggnog-mapper). You will need to make sure you have the eggNOG DIAMOND database installed as per their instructions.
@@ -603,6 +609,8 @@ anvi-script-run-eggnog-mapper -c contigs.db \
   --annotation emapper-results/amino-acid-sequences.fa.emapper.annotations \
   --use-version 2.1.6
 ```
+
+### Extract protein sequences and eggNOG functional annotations
 
 ## Citation
 
