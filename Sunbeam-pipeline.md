@@ -752,7 +752,11 @@ Make sure to save your bins using the `Store bin collection` button.
 
 #### Split your bins into separate profiles
 
+Once you have your bins saved (with a certain name, e.g. `bins_manual`), you can use `anvi-split` to separate your sequences into their respective genomes. The `-C` argument is the collection name (in our case `bins_manual`) and the `-o` output argument should be the name of a new output folder (i.e. doesn't exist currently) and will contain a new folder for each bin name.
 
+```bash
+anvi-split -p MetaG-merge/PROFILE.db -c contigs-clean.db -C bins_manual -o genomes_split
+```
 
 ## Citation
 
