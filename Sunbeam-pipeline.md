@@ -44,6 +44,9 @@ This pipeline is based on Sunbeam, MetaLAFFA, and Anvi'o pipelines, which provid
     - [Profile your BAM files and then create a merged profile](#profile-your-bam-files-and-then-create-a-merged-profile)
       - [Create the individual profiles from BAM files](#create-the-individual-profiles-from-bam-files)
       - [Merge the profiles](#merge-the-profiles)
+    - [Visualise your merged Anvi'o profile](#visualise-your-merged-anvio-profile)
+    - [Pangenomics analysis](#pangenomics-analysis)
+      - [Split your bins into separate profiles](#split-your-bins-into-separate-profiles)
   - [Citation](#citation)
   - [Rights](#rights)
 
@@ -724,8 +727,32 @@ done
 Next we wil merge all of the Anvi'o profiles using the program `anvi-merge`. Change the main folder name if required, e.g. `profiled_2500`.
 
 ```bash
-anvi-merge profiled/*/PROFILE.db -o MetaG-merge -c contigs.db --enforce-hierarchical-clustering
+anvi-merge profiled/*/PROFILE.db -o MetaG-merge -c contigs-clean.db --enforce-hierarchical-clustering
 ```
+
+### Visualise your merged Anvi'o profile
+
+You can visualise your merged Anvi'o profile by copying your data from the cluster to your local computer as above.
+
+Then, the following basic command will allow you to visualise your data, and do several things such as manual binning of your metagenomic sequences.
+
+```bash
+anvi-interactive -p MetaG-merge/PROFILE.db -c contigs-clean.db
+```
+
+Once your click the `Draw` button at the bottom left of the screen, you will be shown a circular plot, with the *de novo* phylogenetic tree in the centre, and your samples around the outside. Various summary statistics are shown in the top-right 90&deg; of the circle, such as mean coverage etc.
+
+To manually bin your sequences, navigate to the `Bins` tab, and by trial and error select different branches in the phylogenetic tree. You will be shown the genome completeness and redundancy metrics to the right. Ideally you do not want to see it turn red, but keeping redundancy below 15% is probably okay for now; you can always filter this later, but we may miss out on information if we are too strict with lower depth sequencing runs.
+
+You can click the `Recalculate / Show Taxonomy for Bins` button below the bins to check taxonomy and name your bins appropriately.
+
+Make sure to save your bins using the `Store bin collection` button.
+
+### Pangenomics analysis
+
+#### Split your bins into separate profiles
+
+
 
 ## Citation
 
