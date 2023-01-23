@@ -601,10 +601,9 @@ metabat2 -i ../contigs-clean.fa \
 Head to [https://rhysnewell.github.io/rosella/](https://rhysnewell.github.io/rosella/) to see the installation and running instructions.
 
 ```bash
-conda create -n rosella
+conda create -n rosella -c bioconda rosella
 conda activate rosella
-conda install -c bioconda scikit-bio matplotlib seaborn umap-learn numba rosella
-pip install git+https://github.com/rhysnewell/flight.git#egg=flight-genome
+rosella --version
 ```
 
 Briefly, we will use the pre-computed depth file from MetaBAT2 to run Rosella.
