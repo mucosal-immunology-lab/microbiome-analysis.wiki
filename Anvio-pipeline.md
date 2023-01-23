@@ -600,6 +600,13 @@ metabat2 -i ../contigs-clean.fa \
 
 Head to [https://rhysnewell.github.io/rosella/](https://rhysnewell.github.io/rosella/) to see the installation and running instructions.
 
+```bash
+conda create -n rosella
+conda activate rosella
+conda install -c bioconda scikit-bio matplotlib seaborn umap-learn numba rosella
+pip install git+https://github.com/rhysnewell/flight.git#egg=flight-genome
+```
+
 Briefly, we will use the pre-computed depth file from MetaBAT2 to run Rosella.
 
 ```bash
@@ -616,7 +623,10 @@ rosella recover -i ../metabat/metabat_depth_file \
 Once you have your bins saved (with a certain name, e.g. `bins_manual`), you can use `anvi-split` to separate your sequences into their respective genomes. The `-C` argument is the collection name (in our case `bins_manual`) and the `-o` output argument should be the name of a new output folder (i.e. doesn't exist currently) and will contain a new folder for each bin name.
 
 ```bash
-anvi-split -p MetaG-merge/PROFILE.db -c contigs-clean.db -C bins_manual -o genomes_split
+anvi-split -p MetaG-merge/PROFILE.db \
+  -c contigs-clean.db \
+  -C bins_manual \
+  -o genomes_split
 ```
 
 ## Citation
