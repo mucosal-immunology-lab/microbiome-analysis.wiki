@@ -1,5 +1,11 @@
 # Anvi'o pipeline
 
+<div align="center">
+
+<img src="https://raw.githubusercontent.com/merenlab/anvio/master/anvio/data/interactive/images/logo.png" width=30%>
+
+</div>
+
 Anvi'o allows for analysis of the co-assembled shotgun sequencing reads by creating metagenome-assembled genomes (MAGs) and providing tools for subsequent analysis.
 
 ## Table of contents
