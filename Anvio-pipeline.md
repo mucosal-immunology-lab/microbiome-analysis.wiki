@@ -598,6 +598,12 @@ metabat2 -i ../contigs-clean.fa \
 
 ### 3) Binning with Rosella
 
+<div align="center">
+
+<img src="https://github.com/rhysnewell/rosella/raw/main/docs/_include/images/rosella.png" width=30%>
+
+</div>
+
 Head to [https://rhysnewell.github.io/rosella/](https://rhysnewell.github.io/rosella/) to see the installation and running instructions.
 
 ```bash
