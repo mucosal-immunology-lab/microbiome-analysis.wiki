@@ -39,6 +39,10 @@ Anvi'o allows for analysis of the co-assembled shotgun sequencing reads by creat
     - [1) Manual binning](#1-manual-binning)
     - [2) Binning with MetaBAT2](#2-binning-with-metabat2)
     - [3) Binning with Rosella](#3-binning-with-rosella)
+    - [4) Binning with BusyBee](#4-binning-with-busybee)
+    - [Import binning results](#import-binning-results)
+    - [Comparing multiple binning results](#comparing-multiple-binning-results)
+    - [Manually curating automatic binning outputs](#manually-curating-automatic-binning-outputs)
   - [Pangenomics analysis](#pangenomics-analysis)
     - [Split your bins into separate profiles](#split-your-bins-into-separate-profiles)
   - [Citation](#citation)
@@ -641,6 +645,86 @@ rosella recover -i ../metabat/metabat_depth_file \
   --output-directory rosella_out \
   --threads 24
 ```
+
+### 4) Binning with BusyBee
+
+Similar to Rosella, this binning tool uses dimensionality reduction and clustering to construct contig bins. It is available as a web tool [here](https://ccb-microbe.cs.uni-saarland.de/busybee).
+
+Simply click `Submit new job` and provide the `contigs-clean.fa` co-assembly FASTA file and select your settings. Make sure you disable the `Adjust FASTA names` option so that you can easily map back to Anvi'o later. Enable the `Taxonomic annotation` option.
+
+It is also recommended that you test different options in the `Bootstrapping` parameters. A good threshold for `The minimum contig length` is 1000, and minimum `Probability` is 0.05. Also try with the `Transformation` set to CLR.
+
+Once the tool has run, you can view your results, and download data via the provided link.
+
+### Import binning results
+
+You will probably need some level of manipulation of the data in R to generate the import format that Anvi'o wants. Essentially you should have a `.txt` file with two tab-separated column. The first column should contain the contig IDs, and the second column should contain the bin.
+
+You can import the binning result similar to the following example (see more information [here](https://merenlab.org/tutorials/infant-gut/#importing-an-external-binning-result)):
+
+```bash
+anvi-import-collection external-binning-results/BusyBee-bins.txt \
+  -c contigs-clean.db \
+  -p MetaG-merge/PROFILE.db \
+  -C BusyBee \
+  --contigs-mode
+```
+
+### Comparing multiple binning results
+
+If you have more than one set of binning results, you can combine them together for viewing using the following code as an example. This is required, because Anvi'o can only view one collection set at a time.
+
+```bash
+# Merge the binning results
+anvi-script-merge-collections -c contigs-clean.db \
+  -i external-binning-results/*.txt \
+  -o binning-results.tsv
+
+# View the binning results
+anvi-interactive -p MetaG-merge/PROFILE.db \
+  -c contigs-clean.db \
+  -A binning-results.tsv
+```
+
+### Manually curating automatic binning outputs
+
+The manual curation steps we take now will help to improve our bins. The first step is to view the bins, and attempt to assign taxonomic classifications to them (by manually renaming the bins with predicted taxonomy). Then we can look at the genome completeness and redundancy.
+
+```bash
+# View bins and manually assign taxonomic names to the bins
+anvi-interactive -p MetaG-merge/PROFILE.db \
+  -c contigs-clean.db \
+  --collection-autoload BusyBee
+
+# View estimated genome completeness and redundancy
+anvi-estimate-genome-completeness -p MetaG-merge/PROFILE.db \
+  -c contigs-clean.db \
+  -C BusyBee
+```
+
+At this stage we should merge bins with the same taxonomy, using the code below as an example.
+
+```bash
+anvi-merge-bins -p MetaG-merge/PROFILE.db \
+  --collection-name BusyBee \
+  --bin-names-list "Veillonella_1, Veillonella_2" \
+  --new-bin-name Veillonella
+```
+
+If you were to check `anvi-estimate-genome-completeness` again, you would likely see that the completion percentage has increased, but most likely the redundancy would have increased a lot too.
+
+So, what we can do now is refine the bins as shown below with our *Veillonella* example. This will bring up an interactive window where we can choose new bins that will replace the existing bin we are editing.
+
+```bash
+anvi-refine -p MetaG-merge/PROFILE.db \
+  -c contigs-clean.db \
+  -C BusyBee \
+  -b Veillonella
+```
+
+**WARNING**: It is critical that you don't play the game of using single copy genes as the driver of identifying or refining your bins. In theory, you could hand-pick every split to achieve the highest completion percentage with 0% redundancy estimates. While this would look great, the purpose here is not to get these estimates to perfection, but rather to make sure that the binning is not completely inappropriate. Of course, you can remove groups of branches from via the hierarchical clustering, but selecting small nodes simply to remove the redundant single copy genes should be avoided.
+
+From here, we repeat the process to refine our bins until we are happy with the end result (or rather as happy as we can be).
 
 ## Pangenomics analysis
 
