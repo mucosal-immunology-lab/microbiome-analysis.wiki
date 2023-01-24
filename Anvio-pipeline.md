@@ -604,6 +604,8 @@ metabat2 -i ../contigs-clean.fa \
 
 ### 3) Binning with Rosella
 
+***Do not use just yet... There seems to be an issue with this process at the moment...*** :exploding_head: ***I'll come back to this later*** :thinking:
+
 <div align="center">
 
 <img src="https://github.com/rhysnewell/rosella/raw/main/docs/_include/images/rosella.png" width=30%>
@@ -613,18 +615,31 @@ metabat2 -i ../contigs-clean.fa \
 Head to [https://rhysnewell.github.io/rosella/](https://rhysnewell.github.io/rosella/) to see the installation and running instructions.
 
 ```bash
+# Create a new environment and install Rosella
 conda create -n rosella -c bioconda rosella
 conda activate rosella
 rosella --version
+
+# Install flight (a requirement for Rosella)
+# On the cluster, you will need to use `pip3` instead of `pip`
+pip install git+https://github.com/rhysnewell/flight.git#egg=flight-genome
 ```
 
-Briefly, we will use the pre-computed depth file from MetaBAT2 to run Rosella.
+Briefly, we will use the pre-computed depth file from MetaBAT2 to run Rosella. This will likely take some time, so consider running on the cluster (with the rosella environment activated).
 
 ```bash
+#!/bin/bash
+#SBATCH --job-name=rosella
+#SBATCH --account=of33
+#SBATCH --time=2-00:00:00
+#SBATCH --mem-per-cpu=6G
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=24
+
 rosella recover -i ../metabat/metabat_depth_file \
   -r ../contigs-clean.fa \
-  -output-directory rosella_out/ \
-  --threads 8
+  --output-directory rosella_out \
+  --threads 24
 ```
 
 ## Pangenomics analysis
