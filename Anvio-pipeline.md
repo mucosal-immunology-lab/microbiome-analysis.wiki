@@ -50,6 +50,7 @@ Anvi'o allows for analysis of the co-assembled shotgun sequencing reads by creat
     - [Split your bins into separate profiles](#split-your-bins-into-separate-profiles)
     - [Generate an Anvi'o genomes storage](#generate-an-anvio-genomes-storage)
       - [*Moraxella catarrhalis* example](#moraxella-catarrhalis-example)
+    - [Computing and visualising the pangenome](#computing-and-visualising-the-pangenome)
   - [Citation](#citation)
   - [Rights](#rights)
 
@@ -890,13 +891,52 @@ do
 done
 ```
 
-This will loop through the FASTA files and create populated databases for each. You can customise the number of threads for lines with `-T`. Running the script from the `external-genomes` folder, you can simply add the folder name to the script call to process all external genomes. For example:
+This will loop through the FASTA files and create populated databases for each. You can customise the number of threads for lines with `-T`. The loop will take quite some time depending on how many genomes you want to process (maybe ~3-5 minutes per genome).
+
+Running the script from the `external-genomes` folder, you can simply add the folder name to the script call to process all external genomes. For example:
 
 ```bash
 bash prepare_external_genomes moraxella_catarrhalis
 ```
 
 **N.B.** make sure you have set up your NCBI COGs (`anvi-setup-ncbi-cogs`) and KEGG KOfams (`anvi-setup-kegg-kofams`) before running.
+
+Now that we have our prepared external databases, we need to set up two files &ndash; one for the external databases and one for the internal database. Create these files within a new folder, such as `pangenomics/genomes-storage/moraxella-catarrhalis`.
+
+These should be tab-separated text files with the following formats (using our *Moraxella* example):
+
+**External databases**
+
+| name | contigs_db_path |
+|---|---|
+| M_catarrhalis_ASM106284 | ../../external-genomes/moraxella-catarrhalis/m_catarrhalis_ASM106284v1.db |
+| M_catarrhalis_ASM362611 | ../../external-genomes/moraxella-catarrhalis/m_catarrhalis_ASM362611v1.db |
+| M_catarrhalis_ASM937905 | ../../external-genomes/moraxella-catarrhalis/m_catarrhalis_ASM937905v1.db |
+
+**Internal database**
+
+| name | bin_id | collection_id | profile_db_path | contigs_db_path |
+|---|:---:|:---:|---|---|
+| M_catarrhalis_local | Moraxella_catarrhalis | BusyBee | ../../../MetaG-merge/PROFILE.db | ../../../contigs-clean.db |
+
+Now we can use these two files to generate our genomes storage database.
+
+```bash
+anvi-gen-genomes-storage -i m-catarrhalis-internal-genomes.txt \
+  -e m-catarrhalis-external-genomes.txt \
+  -o M-catarrhalis-GENOMES.db
+```
+
+### Computing and visualising the pangenome
+
+Now that we have our genomes storage, we can characterise the pangenome.
+
+```bash
+anvi-pan-genome -g M-catarrhalis-GENOMES.db \
+  -n Moraxella_catarrhalis \
+  -o PAN \
+  --num-threads 10
+```
 
 ## Citation
 
