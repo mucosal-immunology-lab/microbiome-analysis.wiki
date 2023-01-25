@@ -896,6 +896,8 @@ This will loop through the FASTA files and create populated databases for each. 
 bash prepare_external_genomes moraxella_catarrhalis
 ```
 
+**N.B.** make sure you have set up your NCBI COGs (`anvi-setup-ncbi-cogs`) and KEGG KOfams (`anvi-setup-kegg-kofams`) before running.
+
 ## Citation
 
 If you used this repository in a publication, please mention its url.
@@ -907,5 +909,4 @@ In addition, you may cite the tools used by this pipeline:
 ## Rights
 
 * Copyright (c) 2023 Mucosal Immunology lab, Monash University, Melbourne, Australia.
-* License: The R Notebook template (.Rmd) is provided under the MIT license (See LICENSE.txt for details)
 * Authors: M. Macowan
