@@ -43,8 +43,13 @@ Anvi'o allows for analysis of the co-assembled shotgun sequencing reads by creat
     - [Import binning results](#import-binning-results)
     - [Comparing multiple binning results](#comparing-multiple-binning-results)
     - [Manually curating automatic binning outputs](#manually-curating-automatic-binning-outputs)
+  - [Phylogenomics](#phylogenomics)
+    - [Selecting genes from an HMM profile](#selecting-genes-from-an-hmm-profile)
+    - [Computing the phylogenomic tree](#computing-the-phylogenomic-tree)
   - [Pangenomics analysis](#pangenomics-analysis)
     - [Split your bins into separate profiles](#split-your-bins-into-separate-profiles)
+    - [Generate an Anvi'o genomes storage](#generate-an-anvio-genomes-storage)
+      - [*Moraxella catarrhalis* example](#moraxella-catarrhalis-example)
   - [Citation](#citation)
   - [Rights](#rights)
 
@@ -726,6 +731,103 @@ anvi-refine -p MetaG-merge/PROFILE.db \
 
 From here, we repeat the process to refine our bins until we are happy with the end result (or rather as happy as we can be).
 
+## Phylogenomics
+
+The Anvi'o tutorial for this will go into more detail, and can be viewed [here](https://merenlab.org/tutorials/infant-gut/#chapter-iii-phylogenomics).
+
+### Selecting genes from an HMM profile
+
+Putting genomes into a phylogenetic context is a common way of comparing them to each other. To do this, we will extract a FASTA file of concatenated single-copy core genes.
+
+```bash
+anvi-get-sequences-for-hmm-hits -c contigs-clean.db \
+  -p MetaG-merge/PROFILE.db \
+  -o seqs-for-phylogenomics.fa \
+  --list-hmm-sources
+```
+
+This will show us the HMM sources, and will look something like:
+
+```bash
+AVAILABLE HMM SOURCES
+===============================================
+* 'Archaea_76' (76 models with 1,242 hits)
+* 'Bacteria_71' (71 models with 2,184 hits)
+* 'Protista_83' (83 models with 174 hits)
+* 'Ribosomal_RNA_12S' (1 model with 0 hits)
+* 'Ribosomal_RNA_16S' (3 models with 21 hits)
+* 'Ribosomal_RNA_18S' (1 model with 0 hits)
+* 'Ribosomal_RNA_23S' (2 models with 36 hits)
+* 'Ribosomal_RNA_28S' (1 model with 0 hits)
+* 'Ribosomal_RNA_5S' (5 models with 0 hits)
+```
+
+Since we are interested in bacteria, we will choose the `Bacteria_71` dataset, and ask for a list of the available genes.
+
+```bash
+# Get a list of single-copy genes
+anvi-get-sequences-for-hmm-hits -c contigs-clean.db \
+  -p MetaG-merge/PROFILE.db 
+  -o phylogenomics/seqs-for-phylogenomics.fa 
+  --hmm-source Bacteria_71 
+  --list-available-gene-names
+
+* Bacteria_71 [type: singlecopy]: ADK, AICARFT_IMPCHas, ATP-synt, ATP-synt_A,                                                           
+Chorismate_synt, EF_TS, Exonuc_VII_L, GrpE, Ham1p_like, IPPT, OSCP, PGK,
+Pept_tRNA_hydro, RBFA, RNA_pol_L, RNA_pol_Rpb6, RRF, RecO_C, Ribonuclease_P,
+Ribosom_S12_S23, Ribosomal_L1, Ribosomal_L13, Ribosomal_L14, Ribosomal_L16,
+Ribosomal_L17, Ribosomal_L18p, Ribosomal_L19, Ribosomal_L2, Ribosomal_L20,
+Ribosomal_L21p, Ribosomal_L22, Ribosomal_L23, Ribosomal_L27, Ribosomal_L27A,
+Ribosomal_L28, Ribosomal_L29, Ribosomal_L3, Ribosomal_L32p, Ribosomal_L35p,
+Ribosomal_L4, Ribosomal_L5, Ribosomal_L6, Ribosomal_L9_C, Ribosomal_S10,
+Ribosomal_S11, Ribosomal_S13, Ribosomal_S15, Ribosomal_S16, Ribosomal_S17,
+Ribosomal_S19, Ribosomal_S2, Ribosomal_S20p, Ribosomal_S3_C, Ribosomal_S6,
+Ribosomal_S7, Ribosomal_S8, Ribosomal_S9, RsfS, RuvX, SecE, SecG, SecY, SmpB,
+TsaE, UPF0054, YajC, eIF-1a, ribosomal_L24, tRNA-synt_1d, tRNA_m1G_MT,
+Adenylsucc_synt
+```
+
+From here we can select a subset of genes, say a bunch of ribosomal genes of interest, and output the concatenated genes. We will return only the best hit for each, and return the FASTA file as amino acids instead of DNA (which should provide better results for single-copy genes coming from distant clades).
+
+```bash
+anvi-get-sequences-for-hmm-hits -c contigs-clean.db \
+  -p MetaG-merge/PROFILE.db \
+  -o phylogenomics/seqs-for-phylogenomics.fa \
+  --hmm-source Bacteria_71 \
+  -C BusyBee1000 \
+  --gene-names Ribosomal_L1,Ribosomal_L2,Ribosomal_L3,Ribosomal_L4,Ribosomal_L5,Ribosomal_L6 \
+  --concatenate-genes \
+  --return-best-hit \
+  --get-aa-sequences
+```
+
+### Computing the phylogenomic tree
+
+Now that we have our concatenated genes, we can perform the phylogenomic analysis. We can then view the resulting proper newick tree immediately in `anvi-interactive` manual mode. See extra information and viewing options [here](https://merenlab.org/tutorials/infant-gut/#computing-the-phylogenomic-tree).
+
+One useful viewing option is to switch from colours to bin names by selecting `Text` from `Main > Layers > bin_name` and re-clicking `Draw`. 
+
+```bash
+# Compute a phylogenomic tree
+anvi-gen-phylogenomic-tree -f phylogenomics/seqs-for-phylogenomics.fa \
+  -o phylogenomics/phylogenomic-tree.txt
+
+# View the tree in manual mode
+anvi-interactive --tree phylogenomics/phylogenomic-tree.txt \
+  -p temp-profile.db \
+  --title "Phylogenomics of IGD Bins"
+  --manual
+```
+
+But! We can do a lot more with our phylogenetic tree, such as using it to reorganise our bins while showing their distribution across samples.
+
+```bash
+anvi-interactive -p MetaG-merge/PROFILE.db \
+  -c contigs-clean.db \
+  -C BusyBee \
+  --tree phylogenomics/phylogenomic-tree-txt
+```
+
 ## Pangenomics analysis
 
 ### Split your bins into separate profiles
@@ -737,6 +839,59 @@ anvi-split -p MetaG-merge/PROFILE.db \
   -c contigs-clean.db \
   -C bins_manual \
   -o genomes_split
+```
+
+### Generate an Anvi'o genomes storage
+
+Follow the detailed instructions on generating a genomes storage [here](https://merenlab.org/2016/11/08/pangenomics-v2/#generating-an-anvio-genomes-storage). Essentially you will want to turn external genome FASTA files into Anvi'o contig databases using `anvi-gen-contigs-database`, and populate the database with the most useful information (such as annotating genes with functions etc.). Store these in a separate `pangenomics/external-genomes` folder, with genomes from different species located in different folders for nice file organisation.
+
+Key annotation tools include:
+
+* `anvi-run-hmms`: uses HMMs to annotate your genes against an `hmm-source`.
+* `anvi-run-scg-taxonomy`: associates single-copy core genes with taxonomic data.
+* `anvi-scan-trnas`: identifies the tRNA genes.
+* `anvi-run-ncbi-cogs`: tries to assign functions to your genes using the COGs database.
+
+#### *Moraxella catarrhalis* example
+
+In this example, our particular dataset has high estimated completeness and low redundancy for *M. catarrhalis*. As such, we will retrieve a set of public genomes for this bacteria, and create genomes for each.
+
+Head to the NCBI taxonomy database and search for your species, in this case the NCBI taxonomy ID is `480`. On the right side of the screen, click the `Genome` direct link. If there is a representative genome, download its genome in FASTA format. If there are additional genomes, click the `RefSeq` link in the line that reads `Download sequence and annotation from RefSeq or GenBank`. This will take you to the list of genomes at the FTP site, where you can select other genomes &ndash; you want to download the file with the suffix `_genomic.fna.gz`. 
+
+Move the download files into a taxa-specific folder within the external genomes folder, e.g. in `pangenomics/external-genomes/moraxella-catarrhalis`. From here, create a new bash script called `prepare_external_genomes.sh` in the `external-genomes` folder.
+
+```bash
+#!/bin/bash
+
+for FILE_NAME in `ls $1/*.f*`
+do
+    # Prepare variables
+    FILE="${FILE_NAME##*/}"
+    SAMPLE="${FILE%.*}"
+    echo "Running genome: ${SAMPLE}"
+    # Generate contigs database
+    echo "Fixing FASTA file names"
+    anvi-script-reformat-fasta "${1}/${FILE}" -o "${1}/${FILE}-fixed" --simplify-names
+    echo "Generating contigs database..."
+    anvi-gen-contigs-database -f "${1}/${FILE}-fixed" -o "${1}/${SAMPLE}.db"
+    echo "Annotating genes via HMMs..."
+    anvi-run-hmms -c "${1}/${SAMPLE}.db" --num-threads 8
+    echo "Running SCG taxonomy..."
+    anvi-setup-scg-taxonomy
+    anvi-run-scg-taxonomy -c "${1}/${SAMPLE}.db"
+    echo "Scanning for tRNAs..."
+    anvi-scan-trnas -c "${1}/${SAMPLE}.db"
+    echo "Running NCBI COGs annotation..."
+    anvi-run-ncbi-cogs -c "${1}/${SAMPLE}.db" -T 8
+    echo "Running KEGG KOfam annotation..."
+    anvi-run-kegg-kofams -c "${1}/${SAMPLE}.db" -T 8
+done
+```
+
+This will loop through the FASTA files and create populated databases for each. You can customise the number of threads for lines with `-T`. Running the script from the `external-genomes` folder, you can simply add the folder name to the script call to process all external genomes. For example:
+
+```bash
+bash prepare_external_genomes moraxella_catarrhalis
 ```
 
 ## Citation
