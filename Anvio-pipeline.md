@@ -51,6 +51,8 @@ Anvi'o allows for analysis of the co-assembled shotgun sequencing reads by creat
     - [Generate an Anvi'o genomes storage](#generate-an-anvio-genomes-storage)
       - [*Moraxella catarrhalis* example](#moraxella-catarrhalis-example)
     - [Computing and visualising the pangenome](#computing-and-visualising-the-pangenome)
+      - [Adding average nucleotide identity](#adding-average-nucleotide-identity)
+      - [Functional enrichment analyses](#functional-enrichment-analyses)
   - [Citation](#citation)
   - [Rights](#rights)
 
@@ -936,6 +938,63 @@ anvi-pan-genome -g M-catarrhalis-GENOMES.db \
   -n Moraxella_catarrhalis \
   -o PAN \
   --num-threads 10
+```
+
+You can view the initial (ugly) pangenome display as follows.
+
+```bash
+anvi-display-pan -g M-catarrhalis-GENOMES.db \
+  -p PAN/M-catarrhalis-PAN.db \
+  --title "Moraxella catarrhalis Pangenome"
+```
+
+#### Adding average nucleotide identity
+
+Pangenomic analysis offers insight into similarities and dissimilarities between genomes given the amino acid sequences of the open reading frames we identified. We could also compare the average nucleotide identity between genomes.
+
+We can do this using the following function, and add this information to the pangenomic database.
+
+```bash
+anvi-compute-genome-similarity -e m-catarrhalis-external-genomes.txt \
+  -i m-catarrhalis-internal-genomes.txt \
+  --program pyANI \
+  -o ANI \
+  -T 8 \
+  --pan-db PAN/Moraxella_catarrhalis-PAN.db
+```
+
+#### Functional enrichment analyses
+
+We can now consider whether there are functional differences between genomes. To do so, we need a categorical variable to group by, and a tab-delimited text file describing which genomes go into which group.
+
+| name | group |
+|---|---|
+| M_catarrhalis_52347_C01 | genome_other |
+| M_catarrhalis_ASM1060391 | genome_other |
+| M_catarrhalis_ASM362611 | genome_other |
+| M_catarrhalis_ASM937939 | genome_other |
+| M_catarrhalis_52347_E01 | genome_other |
+| M_catarrhalis_ASM106284 | genome_other |
+| M_catarrhalis_ASM937905 | genome_other |
+| M_catarrhalis_rep | genome_rep |
+| M_catarrhalis_local | genome_local |
+
+Let's import this data.
+
+```bash
+anvi-import-misc-data -p PAN/Moraxella_catarrhalis-PAN.db \
+  --target-data-table layers \
+  additional-layers-data.txt
+```
+
+We can then compute functional enrichment. But keep in mind this is more useful if you have groups of genomes that are actually different, e.g. different species for example, rather than just different genomes of the same species.
+
+```bash
+anvi-compute-functional-enrichment-in-pan -p PAN/Moraxella_catarrhalis-PAN.db \
+  -g M-catarrhalis-GENOMES.db \
+  --category group \
+  --annotation-source COG20_FUNCTION \
+  -o functional-enrichment.txt
 ```
 
 ## Citation
