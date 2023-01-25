@@ -860,6 +860,8 @@ Head to the NCBI taxonomy database and search for your species, in this case the
 
 Move the download files into a taxa-specific folder within the external genomes folder, e.g. in `pangenomics/external-genomes/moraxella-catarrhalis`. From here, create a new bash script called `prepare_external_genomes.sh` in the `external-genomes` folder.
 
+*For reference, the* `$1` *part of the script indicates that the first argument after the script call in bash is to be used here; in our case the name of the folder to be processed.*
+
 ```bash
 #!/bin/bash
 
