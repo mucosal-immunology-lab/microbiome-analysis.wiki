@@ -47,12 +47,18 @@ Anvi'o allows for analysis of the co-assembled shotgun sequencing reads by creat
     - [Selecting genes from an HMM profile](#selecting-genes-from-an-hmm-profile)
     - [Computing the phylogenomic tree](#computing-the-phylogenomic-tree)
   - [Pangenomics analysis](#pangenomics-analysis)
+    - [Run KEGG KOfams](#run-kegg-kofams)
     - [Split your bins into separate profiles](#split-your-bins-into-separate-profiles)
     - [Generate an Anvi'o genomes storage](#generate-an-anvio-genomes-storage)
       - [*Moraxella catarrhalis* example](#moraxella-catarrhalis-example)
     - [Computing and visualising the pangenome](#computing-and-visualising-the-pangenome)
       - [Adding average nucleotide identity](#adding-average-nucleotide-identity)
       - [Functional enrichment analyses](#functional-enrichment-analyses)
+  - [Metabolism prediction](#metabolism-prediction)
+    - [Prepare a metagenomes file](#prepare-a-metagenomes-file)
+    - [Estimate metabolism in the *Moraxella catarrhalis* genomes](#estimate-metabolism-in-the-moraxella-catarrhalis-genomes)
+    - [Visualise module completion as a heatmap](#visualise-module-completion-as-a-heatmap)
+    - [Get more detailed metabolism output](#get-more-detailed-metabolism-output)
   - [Citation](#citation)
   - [Rights](#rights)
 
@@ -833,6 +839,14 @@ anvi-interactive -p MetaG-merge/PROFILE.db \
 
 ## Pangenomics analysis
 
+### Run KEGG KOfams
+
+While we don't need this right now, we will need it later for the metabolism prediction steps, and doing so now means we don't need to re-split our genomes later.
+
+```bash
+anvi-run-kegg-kofams -c contigs-clean.db -T 8
+```
+
 ### Split your bins into separate profiles
 
 Once you have your bins saved (with a certain name, e.g. `bins_manual`), you can use `anvi-split` to separate your sequences into their respective genomes. The `-C` argument is the collection name (in our case `bins_manual`) and the `-o` output argument should be the name of a new output folder (i.e. doesn't exist currently) and will contain a new folder for each bin name.
@@ -840,7 +854,7 @@ Once you have your bins saved (with a certain name, e.g. `bins_manual`), you can
 ```bash
 anvi-split -p MetaG-merge/PROFILE.db \
   -c contigs-clean.db \
-  -C bins_manual \
+  -C BusyBee \
   -o genomes_split
 ```
 
@@ -995,6 +1009,121 @@ anvi-compute-functional-enrichment-in-pan -p PAN/Moraxella_catarrhalis-PAN.db \
   --category group \
   --annotation-source COG20_FUNCTION \
   -o functional-enrichment.txt
+```
+
+## Metabolism prediction
+
+To run these steps, you will first have to run `anvi-run-kegg-kofams` on your local contigs database. This should have been run earlier before genome splitting.
+
+### Prepare a metagenomes file
+
+For metabolism prediction of a local genome AND those of external genomes of the same taxa, for example *Moraxella catarrhalis*, we need to prepare a tab-delimited genomes file pointing to the locations of each contigs database. Since we have already prepared them previously via the `anvi-split` function for our local genome and in the pangenomics section for the external genomes, we can prepare something like below. 
+
+To keep things tidy, we should first create a new folder to store metabolic predictions, and a sub-folder for the bacteria of interest.
+
+```bash
+# Create the new directory and change into it
+mkdir metabolism metabolism/moraxella-catarrhalis
+cd metabolism/moraxella-catarralis
+
+# Create the metagenomes list file
+touch metagenomes-list.txt
+```
+
+| name | contigs_db_path |
+|---|---|
+| M_catarrhalis_52347_C01 | ../../pangenomics/external-genomes/moraxella-catarrhalis/m_catarrhalis_52347_C01.db |
+| M_catarrhalis_ASM1060391 | ../../pangenomics/external-genomes/moraxella-catarrhalis/m_catarrhalis_ASM1060391v1.db |
+| M_catarrhalis_ASM362611 | ../../pangenomics/external-genomes/moraxella-catarrhalis/m_catarrhalis_ASM362611v1.db |
+| M_catarrhalis_ASM937939 | ../../pangenomics/external-genomes/moraxella-catarrhalis/m_catarrhalis_ASM937939v1.db |
+| M_catarrhalis_52347_E01 | ../../pangenomics/external-genomes/moraxella-catarrhalis/m_catarrhalis_52347_E01.db |
+| M_catarrhalis_ASM106284 | ../../pangenomics/external-genomes/moraxella-catarrhalis/m_catarrhalis_ASM106284v1.db |
+| M_catarrhalis_ASM937905 | ../../pangenomics/external-genomes/moraxella-catarrhalis/m_catarrhalis_ASM937905v1.db |
+| M_catarrhalis_rep | ../../pangenomics/external-genomes/moraxella-catarrhalis/m_catarrhalis_rep_genome.db |
+| M_catarrhalis_local | ../../genomes_split/Moraxella_catarrhalis_1/CONTIGS.db |
+
+### Estimate metabolism in the *Moraxella catarrhalis* genomes
+
+Now we can run the `anvi-estimate-metabolism` program on the metagenomes from within the same folder we created above. This will look at the KOfam annotations in each genome and match them to KEGG module definitions to estimate the completeness of each module. And yes, the `-e` flag is technically the one for external genomes, but it does work in this case too where we want to compare our local genome with the external ones.
+
+```bash
+anvi-estimate-metabolism -e metagenomes-list.txt \
+  -O Moraxella \
+  --matrix-format
+```
+
+When the program has finished, there will be three output files:
+
+* A matrix of module completeness scores.
+* A matrix of module presence/absence (as binary `1` or `0` outputs) &ndash; the threshold for presence by default is 75%.
+* A matrix counting the number of hits to each KO in each genome.
+
+### Visualise module completion as a heatmap
+
+We can view the module completeness matrix as a heatmap by generating a newick tree. For example:
+
+```bash
+anvi-matrix-to-newick Moraxella-completeness-MATRIX.txt
+```
+
+Then we use the `--dry-run` flag to ask `anvi-interactive` to give us a new profile database, and then run the interactive interact to view the module completion across our genomes.
+
+```bash
+# Dry run to get the profile database
+anvi-interactive -d Moraxella-completeness-MATRIX.txt \
+  -p Moraxella_metabolism_PROFILE.db \
+  --manual-mode \
+  --dry-run
+
+# Now use the profile for interactive viewing
+anvi-interactive --manual-mode \
+  -d Moraxella-completeness-MATRIX.txt \
+  -t Moraxella-completeness-MATRIX.txt.newick \
+  -p Moraxella_metabolism_PROFILE.db \
+  --title "Moraxella catarrhalis metabolism heatmap"
+```
+
+Because the KEGG modules IDs aren't very informative, let's generate a useful `miscellaneous data file` to import into our profile database which matches the module IDs to text descriptions.
+
+```bash
+# Determine where the MODULES.db is
+export ANVIO_MODULES_DB=`python -c "import anvio; import os; print(os.path.join(os.path.dirname(anvio.__file__), 'data/misc/KEGG/MODULES.db'))"`
+
+# Start an empty file
+echo -e "module\tclass\tcategory\tsubcategory\tname" > modules_info.txt
+
+# Get module classes
+sqlite3 $ANVIO_MODULES_DB "select module, data_value from kegg_modules where data_name='CLASS'" | \
+  sed 's/; /|/g' | \
+  tr '|' '\t' >> module_class.txt
+
+# Get module names
+sqlite3 $ANVIO_MODULES_DB "select module, data_value from kegg_modules where data_name='NAME'" | \
+  tr '|' '\t' > module_names.txt
+
+# Join everything
+paste module_class.txt <(cut -f 2 module_names.txt) >> modules_info.txt
+
+# Remove the unneeded files
+rm module_names.txt module_class.txt
+```
+
+Now we can import this file into the profile database.
+
+```bash
+anvi-import-misc-data modules_info.txt \
+  -p Moraxella_metabolism_PROFILE.db \
+  -t items
+```
+
+### Get more detailed metabolism output
+
+This time we will try running the detailed metabolism output, using the long-format output.
+
+```bash
+anvi-estimate-metabolism -e metagenomes-list.txt \
+  -O Moraxella_metabolism \
+  --kegg-output-modes modules,kofam_hits
 ```
 
 ## Citation
