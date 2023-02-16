@@ -23,7 +23,7 @@
 
 ## Limma wrapper function for differential abundance testing
 
-Say we now want to see whether there are bacteria that are differentially abundant according to a sample metadata variable we have available. Perhaps we have information about an individual's age at sampling, or we have some grouping information. This information can be input into a custom wrapper function around the popular `limma` package we provide here, called [`bio_limma()`](./code/bio_limma).
+Say we now want to see whether there are bacteria that are differentially abundant according to a sample metadata variable we have available. Perhaps we have information about an individual's age at sampling, or we have some grouping information. This information can be input into a custom wrapper function around the popular `limma` package we provide here, called [`bio_limma()`](./code/bio_limma.R).
 
 The minimum required arguments for `bio_limma()` are:
 
