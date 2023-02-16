@@ -23,7 +23,7 @@
 
 ## Limma wrapper function for differential abundance testing
 
-Say we now want to see whether there are bacteria that are differentially abundant according to a sample metadata variable we have available. Perhaps we have information about an individual's age at sampling, or we have some grouping information. This information can be input into a custom wrapper function around the popular `limma` package we provide here, called [`bio_limma()`](./bio_limma.R).
+Say we now want to see whether there are bacteria that are differentially abundant according to a sample metadata variable we have available. Perhaps we have information about an individual's age at sampling, or we have some grouping information. This information can be input into a custom wrapper function around the popular `limma` package we provide here, called [`bio_limma()`](./code/bio_limma.R).
 
 The minimum required arguments for `bio_limma()` are:
 
@@ -51,6 +51,7 @@ The minimum required arguments for `bio_limma()` are:
 - `legend_metadata_string`: optional - a custom name for colour or fill options.
 - `volc_plot_title`: optional - a custom title for the volcano plot (will be reused for the associated bar plots and individual feature plots).
 - `volc_plot_subtitle`: optional - a custom subtitle for the volcano plot (will be reused for the associated bar plots and individual feature plots).
+- `use_groups_as_subtitle`: if `TRUE`, the function will use the group names (or the contrast matrix comparison names) as the volcano plot subtitle.
 - `volc_plot_xlab`: optional - a custom x label for the volcano plot.
 - `volc_plot_ylab`: optional - a custom y label for the volcano plot.
 - `remove_low_variance_taxa` (default = FALSE): optional - if TRUE, the phyloseq OTU table will be checked for feature-wise variance, and all features with zero variance will be removed prior to downstream analysis. Limma may throw an error if most of the features have no variance, so this step is sometimes required for certain datasets.
