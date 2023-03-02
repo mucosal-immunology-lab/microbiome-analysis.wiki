@@ -890,7 +890,7 @@ do
     echo "Running genome: ${SAMPLE}"
     # Generate contigs database
     echo "Fixing FASTA file names"
-    anvi-script-reformat-fasta "${1}/${FILE}" -o "${1}/${FILE}-fixed" --simplify-names
+    anvi-script-reformat-fasta "${1}/${FILE}" -o "${1}/${FILE}-fixed" --simplify-names --seq-type NT
     echo "Generating contigs database..."
     anvi-gen-contigs-database -f "${1}/${FILE}-fixed" -o "${1}/${SAMPLE}.db"
     echo "Annotating genes via HMMs..."
