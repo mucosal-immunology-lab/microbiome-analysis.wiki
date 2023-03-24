@@ -1,22 +1,24 @@
 ############################################################################################
 # Copyright (c) 2023 - Mucosal Immunology Lab, Monash University, Melbourne, Australia     #
 # Author: Matthew Macowan                                                                  #
+# Version date: 24.02.2023                                                                 #
 # This script is provided under the MIT licence (see LICENSE.txt for details)              #
 ############################################################################################
 
-bio_limma <- function(input_data, metadata_var = NULL, metadata_condition = NULL, model_matrix = NULL,
-                      model_formula_as_string = NULL, use_contrast_matrix = TRUE, coefficients = NULL,
-                      DGEList_slot = 'logcpm', factor_reorder_list = NULL, continuous_modifier_list = NULL,
-                      contrast_matrix = NULL, adjust_method = 'BH', rownames = NULL, 
-                      tax_id_col = NULL, adj_pval_threshold = 0.05, logFC_threshold = 1, 
+bio_limma <- function(input_data, metadata_var = NULL, metadata_condition = NULL, metadata_keep_columns = NULL,
+                      model_matrix = NULL, model_formula_as_string = NULL, use_contrast_matrix = TRUE, 
+                      coefficients = NULL, DGEList_slot = 'logcpm', factor_reorder_list = NULL, 
+                      continuous_modifier_list = NULL, contrast_matrix = NULL, adjust_method = 'BH', 
+                      rownames = NULL, tax_id_col = NULL, adj_pval_threshold = 0.05, logFC_threshold = 1, 
                       legend_metadata_string = NULL, volc_plot_title = NULL, volc_plot_subtitle = NULL,
                       use_groups_as_subtitle = FALSE, volc_plot_xlab = NULL, volc_plot_ylab = NULL, 
                       remove_low_variance_taxa = FALSE, plot_output_folder = NULL, plot_file_prefix = NULL, 
-                      redo_boxplot_stats = FALSE) {
+                      redo_boxplot_stats = FALSE, max_feature_plot_pages = NULL, use_voom = FALSE,
+                      force_feature_table_variable = NULL) {
   # Load required packages
   pkgs <- c('BiocGenerics', 'base', 'ggtree', 'ggplot2', 'IRanges', 'Matrix', 'S4Vectors', 'biomformat', 'plotly', 
             'dplyr', 'rstatix', 'ggpubr', 'stats', 'phyloseq', 'SummarizedExperiment', 'ggpmisc', 'ggrepel', 'ggsci', 
-            'grDevices', 'here', 'limma', 'stringr')
+            'grDevices', 'here', 'limma', 'stringr', 'stringdist')
   for (pkg in pkgs) {
     suppressPackageStartupMessages(library(pkg, character.only = TRUE))
   }
@@ -170,7 +172,11 @@ bio_limma <- function(input_data, metadata_var = NULL, metadata_condition = NULL
       if (!is.null(metadata_condition)) {
         test_df <- data.frame(input_data@metadata$metadata)[metadata_condition,]
       } else {
-        test_df <- data.frame(input_data@metadata$metadata)
+        if (class(input_data@metadata$metadata) == 'NULL') {
+          test_df <- data.frame(input_data@metadata)
+        } else {
+          test_df <- data.frame(input_data@metadata$metadata)
+        }
       }
     }
   }
@@ -235,6 +241,11 @@ bio_limma <- function(input_data, metadata_var = NULL, metadata_condition = NULL
     }
   }
   
+  # If metadata columns are explicitly provided to retain, remove all except these
+  if (!is.null(metadata_keep_columns)) {
+    test_df <- test_df[, metadata_keep_columns]
+  }
+  
   # Reorder factors where requested
   if (!is.null(factor_reorder_list)) {
     for (i in 1:length(factor_reorder_list)) {
@@ -253,6 +264,9 @@ bio_limma <- function(input_data, metadata_var = NULL, metadata_condition = NULL
   
   # Filter limma data to remove NA values
   bio_limma_data <- bio_limma_data[,!any_NA(test_df)]
+  if(ncol(bio_limma_data) == 0) {
+    stop('After removing columns from the bio_limma_data for which any associated metadata values were NA, you have no columns remaining.')
+  }
   test_df_colnames <- colnames(test_df)
   test_df <- data.frame(test_df[!any_NA(test_df), ])
   colnames(test_df) <- test_df_colnames
@@ -279,7 +293,13 @@ bio_limma <- function(input_data, metadata_var = NULL, metadata_condition = NULL
   }
   
   # Fit the expression matrix to a linear model
-  fit <- lmFit(bio_limma_data, bio_limma_design)
+  if (class(input_data) == 'DGEList' & use_voom == TRUE) {
+    bio_limma_voom <- voom(bio_limma_data, bio_limma_design, plot = TRUE)
+    bio_limma_data <- bio_limma_voom$E
+    fit <- lmFit(bio_limma_voom, bio_limma_design)
+  } else {
+    fit <- lmFit(bio_limma_data, bio_limma_design)
+  }
   
   # Define a function to handle creation of the contrasts matrix
   make_contrasts_vector <- function(design_matrix) {
@@ -463,16 +483,31 @@ bio_limma <- function(input_data, metadata_var = NULL, metadata_condition = NULL
         plot_subtitle <- topTable[[i]]$comparison
       }
       # Make plots
-      m <- topTable[[i]] %>%
+      m_up <- topTable[[i]] %>%
         mutate(feature = rownames(topTable[[i]])) %>%
-        arrange(abs(logFC)) %>%
-        slice_tail(n = 40) %>%
+        arrange(desc(logFC)) %>%
+        dplyr::filter(logFC > 0) %>%
+        slice_head(n = 20) %>%
         arrange(logFC) %>%
         mutate(suffix = ifelse(str_length(feature) > 50, '...', '')) %>%
         mutate(feature = factor(make.unique(paste0(substr(feature, 1, 50), suffix)), 
                                 levels = make.unique(paste0(substr(feature, 1, 50), suffix))),
                direction = ifelse(logFC > 0, 'Increased', 'Decreased')) %>%
         dplyr::select(-suffix)
+      
+      m_down <- topTable[[i]] %>%
+        mutate(feature = rownames(topTable[[i]])) %>%
+        arrange(logFC) %>%
+        dplyr::filter(logFC < 0) %>%
+        slice_head(n = 20) %>%
+        arrange(logFC) %>%
+        mutate(suffix = ifelse(str_length(feature) > 50, '...', '')) %>%
+        mutate(feature = factor(make.unique(paste0(substr(feature, 1, 50), suffix)), 
+                                levels = make.unique(paste0(substr(feature, 1, 50), suffix))),
+               direction = ifelse(logFC > 0, 'Increased', 'Decreased')) %>%
+        dplyr::select(-suffix)
+      
+      m <- rbind(m_down, m_up)
       
       plot <- ggplot(m, aes(x = logFC, y = feature)) +
         geom_col(aes(fill = direction), alpha = 0.7, width = 0.8) +
@@ -500,6 +535,8 @@ bio_limma <- function(input_data, metadata_var = NULL, metadata_condition = NULL
   
   if (!is.null(volc_plot_subtitle)) {
     plot_subtitle <- volc_plot_subtitle
+  } else {
+    plot_subtitle <- NULL
   }
   
   if (is.null(volc_plot_xlab)) {
@@ -524,137 +561,159 @@ bio_limma <- function(input_data, metadata_var = NULL, metadata_condition = NULL
     
     # Loop through the items in the test formula
     for (i in names(topTable)) {
-      # Retrive the topTable data
+      # Retrieve the topTable data
       tt <- topTable[[i]]
       
-      # If requested, generate group-based subtitle
-      if (use_groups_as_subtitle) {
-        plot_subtitle <- topTable[[i]]$comparison
-      }
-      
-      # Retrieve the input data for just significant features
-      bio_sig_init <- bio_limma_data[rownames(bio_limma_data) %in% rownames(tt),] %>%
-        rotate_df()
-      
-      # Check which test formula variable is contained in this part of the topTable, and save name to 'k'
-      if (is.null(model_formula_as_string)) {
-        k <- metadata_var
-      } else {
-        k <- split_formula[which(str_detect(i, split_formula))]
-      }
-      
-      # Attach the test variable and rename the test variable column
-      if (is.null(model_formula_as_string)) {
-        bio_sig <- cbind(bio_sig_init, test_df[, metadata_var])
-        colnames(bio_sig) <- c(colnames(bio_sig_init), metadata_var)
-      } else {
-        bio_sig <- cbind(bio_sig_init, test_df[, k]) 
-        colnames(bio_sig) <- c(colnames(bio_sig_init), k)
-      }
-      
-      # Create a blank list to hold these plots
-      p_list <- list()
-      
-      # Determine y-axis label
-      box_ylab <- case_when(
-        class(input_data) == 'phyloseq' ~ 'Abundance',
-        class(input_data) == 'SummarizedExperiment' ~ 'Intensity'
-      )
-      
-      # Loop through the features
-      for (fx in rownames(topTable[[i]])) {
-        # Create the plots if test variable is of type numeric
-        if (class(test_df[,k]) == 'numeric') {
-          # Retrieve the adjusted p-value and direction of change
-          adj_p_val <- format(round(tt[fx, 'adj.P.Val'], 6), scientific = TRUE)
-          log_fc <- round(as.numeric(tt[fx, 'logFC']), 3)
-          direction <- ifelse(log_fc > 0, 'red', 'blue')
-          
-          # Generate subtitle depending on adjust method
-          if (adjust_method == 'none') {
-            p_subtitle <- paste0('p-value = ', adj_p_val, '; log2FC = ', log_fc)
-          } else {
-            p_subtitle <- paste0('Adj. p-value = ', adj_p_val, '; log2FC = ', log_fc)
+      # If there are no elements, skip
+      if (nrow(tt) > 0) {
+        # Restrict number of plots if requested
+        if (!is.null(max_feature_plot_pages)) {
+          num_plots <- 12 * max_feature_plot_pages
+          if (nrow(tt) > num_plots) {
+            tt <- tt[1:num_plots,]
           }
-          
-          # Generate the plot
-          p <- ggplot(bio_sig, aes_string(x = k, y = as.name(fx))) +
-            geom_smooth(method = 'lm', formula = y ~ x,se = FALSE, color = direction) +
-            stat_poly_eq(method = 'lm', formula = y ~ x, size = 3) +
-            geom_point() +
-            guides(color = 'none') +
-            labs(title = fx,
-                 subtitle = p_subtitle,
-                 x = str_to_sentence(k),
-                 y = box_ylab) +
-            theme(text = element_text(size = 8))
-          
-          p_list[[fx]] <- p
         }
         
-        # Create the plots if test variable is of type character or factor
-        if (class(test_df[,k]) == 'factor') {
-          # Work out the y-positions for manual stats
-          p_ydist <- diff(range(bio_sig[, fx])) # Distance between min and max y values
-          p_ymax <- max(bio_sig[, fx]) # Max y value
-          num_levels <- length(levels(test_df[,k]))
-          
-          # If using standard Wilcox comparison testing, make the normal plot
-          if (redo_boxplot_stats) {
-            # Generate comparisons for stat_compare_means
-            unique_levels <- unique(levels(test_df[,k]))
-            combinations <- rlang::flatten(lapply(seq_along(unique_levels), 
-                                           function(x) combn(unique_levels, x, FUN = list)))
-            combinations <- combinations[sapply(combinations, length) == 2]
-            discard <- str_detect(combinations, 'NA', negate = TRUE)
-            combinations <- combinations[discard]
-            for (comb in seq_along(combinations)) {
-              combinations[[comb]] <- sort(combinations[[comb]])
+        # If requested, generate group-based subtitle
+        if (use_groups_as_subtitle) {
+          plot_subtitle <- topTable[[i]]$comparison
+        }
+        
+        # Retrieve the input data for just significant features
+        bio_sig_init <- data.frame(bio_limma_data) %>%
+          rotate_df() %>%
+          dplyr::select(any_of(rownames(tt)))
+        
+        # Check which test formula variable is contained in this part of the topTable, and save name to 'k'
+        if (!is.null(force_feature_table_variable)) {
+          k <- force_feature_table_variable
+        } else {
+          if (is.null(model_formula_as_string)) {
+            k <- metadata_var
+          } else {
+            k <- split_formula[which(str_detect(i, split_formula))]
+          }
+          if (is.null(k)) {
+            string_dist <- data.frame(stringdistmatrix(colnames(test_df), i, useNames = TRUE))
+            colnames(string_dist) <- 'dist'
+            string_dist <- string_dist %>%
+              arrange(dist)
+            k <- rownames(string_dist)[1]
+          }
+        }
+        
+        # Attach the test variable and rename the test variable column
+        if (is.null(model_formula_as_string)) {
+          bio_sig <- cbind(bio_sig_init, test_df[, k])
+          colnames(bio_sig) <- c(colnames(bio_sig_init), k)
+        } else {
+          bio_sig <- cbind(bio_sig_init, test_df[, k]) 
+          colnames(bio_sig) <- c(colnames(bio_sig_init), k)
+        }
+        
+        # Create a blank list to hold these plots
+        p_list <- list()
+        
+        # Determine y-axis label
+        box_ylab <- case_when(
+          class(input_data) == 'phyloseq' ~ 'Abundance',
+          class(input_data) == 'SummarizedExperiment' ~ 'Intensity',
+          class(input_data) == 'DGEList' ~ 'Expression'
+        )
+        
+        # Loop through the features
+        for (fx in rownames(tt)) {
+          # Create the plots if test variable is of type numeric
+          if (class(test_df[,k]) == 'numeric') {
+            # Retrieve the adjusted p-value and direction of change
+            adj_p_val <- format(round(tt[fx, 'adj.P.Val'], 6), scientific = TRUE)
+            log_fc <- round(as.numeric(tt[fx, 'logFC']), 3)
+            direction <- ifelse(log_fc > 0, 'red', 'blue')
+            
+            # Generate subtitle depending on adjust method
+            if (adjust_method == 'none') {
+              p_subtitle <- paste0('p-value = ', adj_p_val, '; log2FC = ', log_fc)
+            } else {
+              p_subtitle <- paste0('Adj. p-value = ', adj_p_val, '; log2FC = ', log_fc)
             }
             
             # Generate the plot
             p <- ggplot(bio_sig, aes_string(x = k, y = as.name(fx))) +
-              geom_boxplot(aes_string(fill = k)) +
-              geom_dotplot(binaxis = 'y', stackdir = 'center', binwidth = p_ydist / 30) +
-              stat_compare_means(comparisons = combinations, size = 2.5) +
-              scale_fill_jama(alpha = 0.6) +
-              guides(fill = 'none') + 
+              geom_smooth(method = 'lm', formula = y ~ x,se = FALSE, color = direction) +
+              stat_poly_eq(method = 'lm', formula = y ~ x, size = 3) +
+              geom_point() +
+              guides(color = 'none') +
               labs(title = fx,
+                   subtitle = p_subtitle,
                    x = str_to_sentence(k),
                    y = box_ylab) +
-              coord_cartesian(ylim = c(NA, p_ymax + ((p_ydist / 4) * (num_levels - 1)))) + 
               theme(text = element_text(size = 8))
-          } else {
-            y_position <- p_ymax + (p_ydist / 20)
             
-            # Do stats and feed in values from limma
-            stats_manual <- wilcox_test(data = bio_sig, formula = as.formula(paste0('`', fx, '` ~ ', k)), 
-                                        ref.group = levels(test_df[,k])[1], 
-                                        comparisons = list(c(levels(test_df[,k])[1], gsub(k, '', i)))) %>%
-              mutate(limma_padj = format(round(tt[fx, 'adj.P.Val'], 6), scientific = TRUE),
-                     y.position = y_position)
-            
-            # Generate the plot
-            p <- ggplot(bio_sig, aes_string(x = k, y = as.name(fx))) +
-              geom_boxplot(aes_string(fill = k)) +
-              geom_dotplot(binaxis = 'y', stackdir = 'center', binwidth = p_ydist / 30) +
-              stat_pvalue_manual(data = stats_manual, label = 'limma_padj', size = 3) +
-              scale_fill_jama(alpha = 0.6) +
-              guides(fill = 'none') + 
-              labs(title = fx,
-                   x = str_to_sentence(k),
-                   y = box_ylab) +
-              coord_cartesian(ylim = c(NA, p_ymax + (p_ydist / 10))) + 
-              theme(text = element_text(size = 8))
+            p_list[[fx]] <- p
           }
-          p_list[[fx]] <- p
+          
+          # Create the plots if test variable is of type character or factor
+          if (class(test_df[,k]) == 'factor') {
+            # Work out the y-positions for manual stats
+            p_ydist <- diff(range(bio_sig[, fx])) # Distance between min and max y values
+            p_ymax <- max(bio_sig[, fx]) # Max y value
+            num_levels <- length(levels(test_df[,k]))
+            
+            # If using standard Wilcox comparison testing, make the normal plot
+            if (redo_boxplot_stats) {
+              # Generate comparisons for stat_compare_means
+              unique_levels <- unique(levels(test_df[,k]))
+              combinations <- rlang::flatten(lapply(seq_along(unique_levels), 
+                                                    function(x) combn(unique_levels, x, FUN = list)))
+              combinations <- combinations[sapply(combinations, length) == 2]
+              discard <- str_detect(as.character(combinations), 'NA', negate = TRUE)
+              combinations <- combinations[discard]
+              for (comb in seq_along(combinations)) {
+                combinations[[comb]] <- sort(combinations[[comb]])
+              }
+              
+              # Generate the plot
+              p <- ggplot(bio_sig, aes_string(x = k, y = as.name(fx))) +
+                geom_boxplot(aes_string(fill = k)) +
+                geom_dotplot(binaxis = 'y', stackdir = 'center', binwidth = p_ydist / 30) +
+                stat_compare_means(comparisons = combinations, size = 2.5) +
+                scale_fill_jama(alpha = 0.6) +
+                guides(fill = 'none') + 
+                labs(title = fx,
+                     x = str_to_sentence(k),
+                     y = box_ylab) +
+                coord_cartesian(ylim = c(NA, p_ymax + ((p_ydist / 4) * (num_levels - 1)))) + 
+                theme(text = element_text(size = 8))
+            } else {
+              y_position <- p_ymax + (p_ydist / 20)
+              
+              # Do stats and feed in values from limma
+              stats_manual <- wilcox_test(data = bio_sig, formula = as.formula(paste0('`', fx, '` ~ ', k)), 
+                                          ref.group = levels(test_df[,k])[1], 
+                                          comparisons = list(c(levels(test_df[,k])[1], gsub(k, '', i)))) %>%
+                mutate(limma_padj = format(round(tt[fx, 'adj.P.Val'], 6), scientific = TRUE),
+                       y.position = y_position)
+              
+              # Generate the plot
+              p <- ggplot(bio_sig, aes_string(x = k, y = as.name(fx))) +
+                geom_boxplot(aes_string(fill = k)) +
+                geom_dotplot(binaxis = 'y', stackdir = 'center', binwidth = p_ydist / 30) +
+                stat_pvalue_manual(data = stats_manual, label = 'limma_padj', size = 3) +
+                scale_fill_jama(alpha = 0.6) +
+                guides(fill = 'none') + 
+                labs(title = fx,
+                     x = str_to_sentence(k),
+                     y = box_ylab) +
+                coord_cartesian(ylim = c(NA, p_ymax + (p_ydist / 10))) + 
+                theme(text = element_text(size = 8))
+            }
+            p_list[[fx]] <- p
+          }
         }
-      }
-      
       # Add the plots to the feature plots list
       featureplots_list[[i]] <- p_list
+      }
     }
-    
     # Return the feature plots list
     return(featureplots_list)
   }
