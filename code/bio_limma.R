@@ -7,7 +7,7 @@
 
 bio_limma <- function(input_data, metadata_var = NULL, metadata_condition = NULL, metadata_keep_columns = NULL,
                       model_matrix = NULL, model_formula_as_string = NULL, use_contrast_matrix = TRUE, 
-                      coefficients = NULL, DGEList_slot = 'logcpm', factor_reorder_list = NULL, 
+                      coefficients = NULL, DGEList_slot = 'counts', factor_reorder_list = NULL, 
                       continuous_modifier_list = NULL, contrast_matrix = NULL, adjust_method = 'BH', 
                       rownames = NULL, tax_id_col = NULL, adj_pval_threshold = 0.05, logFC_threshold = 1, 
                       legend_metadata_string = NULL, volc_plot_title = NULL, volc_plot_subtitle = NULL,
@@ -191,10 +191,8 @@ bio_limma <- function(input_data, metadata_var = NULL, metadata_condition = NULL
     # Prepare data.frame for limma
     bio_limma_data <- data.frame(input_data[[DGEList_slot]]) 
     
-    # Use HGNC annotations as rownames unless rownames provided (will typically already be set)
-    if (is.null(rownames)) {
-      rownames(bio_limma_data) <- make.unique(input_data$genes$HGNC)
-    } else {
+    # Set rownames if provided (otherwise keep existing rownames)
+    if (!is.null(rownames)) {
       rownames(bio_limma_data) <- rownames
     }
     

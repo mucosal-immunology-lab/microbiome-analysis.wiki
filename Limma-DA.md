@@ -33,13 +33,15 @@ The minimum required arguments for `bio_limma()` are:
 
 ### Arguments for `bio_limma()`
 
-- `input_data`: either a `phyloseq` object or a `SummarizedExperiment` object (containing metabolomics/lipidomics data and a feature naming column called `shortname`) to use for differential abundance testing.
+- `input_data`: either a `phyloseq` object, a `SummarizedExperiment` object (containing metabolomics/lipidomics data and a feature naming column called `shortname`), or an RNAseq `DGEList` object to use for differential abundance testing.
 - `metadata_var`: optional - the name of a **single** column from the `sample_data` to use for DA testing (e.g. `metadata_var = 'group'`). **NOT** required if providing a formula - it will be changed to `NULL` if `model_formula_as_string` is also provided.
 - `metadata_condition`: optional - a conditional statement about a certain metadata value, e.g. keeping a certain age group only.
+- `metadata_keep_columns`: optional - this is typically required when you have complex metadata, and also supply your own model matrix and contrasts matrix. Choose columns from your metadata to retain using a character vector with column names.
 - `model_matrix`: optional - best to let the function create the model matrix for you unless you have more complex comparisons in mind. Also supply your own contrast matrix in this case.
 - `model_formula_as_string`: just like it sounds - a string containing the model formula you want to use (only works with '+' and not '*' at this stage).
 - `use_contrast_matrix`: a boolean selector for whether to use the contrast matrix or a selected coefficient - the function should select the correct option.
 - `coefficients`: selection of coefficient(s) you want to be tested. This will depend on the order of variables in the formula, and you can select as many as you'd like (e.g. `coefficients = 2`, or `coefficients = 3:4`).
+- `DGEList_slot` (default = `'counts'`): only used for RNAseq analysis when using a DGEList object as your input data. It tells `bio_limma` which assay slot to use for analysis. Supply a string giving the name of the assay if it is not `'counts'`.
 - `factor_reorder_list`: optional - a named list containing reordered factor values, e.g. `list(Group = c('GroupHealthy', 'GroupTreatment1', 'GroupTreatment2'))`
 - `continuous_modifier_list`: optional - a named list containing functions to alter continuous variables, e.g. `list(Age = function (x) x / 365)` to change ages in days to ages in years.
 - `contrast_matrix`: optional - best to let the function create the contrast matrix for you unless you have more complex comparisons in mind. Also supply your own model matrix in this case.
@@ -57,6 +59,10 @@ The minimum required arguments for `bio_limma()` are:
 - `remove_low_variance_taxa` (default = FALSE): optional - if TRUE, the phyloseq OTU table will be checked for feature-wise variance, and all features with zero variance will be removed prior to downstream analysis. Limma may throw an error if most of the features have no variance, so this step is sometimes required for certain datasets.
 - `plot_output_folder`: optional - the path to a folder where you would like output plots to be saved. If left blank, no plots will be saved. Will create a new folder if it does not exist only at the final level; i.e. the parent folder must still exist.
 - `plot_file_prefix`: optional - a string to attach to the start of the individual file names for your plots. This input is only used if the `plot_output_folder` argument is also provided.
+- `redo_boxplot_stats` (default = `FALSE`): boxplot statistics can be recalculated using `stat_compare_means()` from the `ggpubr` package. The default option `FALSE` will only show the limma statistics for the single comparison.
+- `max_feature_plot_pages` (default = `NULL`): if an integer value is given, it will limit the number of feature plots generated &ndash; there will still be 12 plots per page. If you have a large number of significant features, setting this argument to something such as 5 or 10 can greatly speed up the function.
+- `use_voom` (default = FALSE): this is a used for RNAseq analysis, and will perform [voom](https://rdrr.io/bioc/limma/man/voom.html) transformation prior to running the `limma::fitLm()` using the input data and model matrix.
+- `force_feature_table_variable` (default = `NULL`): if you provide your own model matrix and contrast matrix, `bio_limma` will attempt to determine which metadata column is being referenced when it tries to generate the feature plots. It does so using the `stringdist` package, and does a decent job. However, if you decided to make "pretty" contrasts names that aren't all that similar to the metadata column name, `bio_limma` may make the wrong decision. By setting `force_feature_table_variable` to a string, you can ensure that get the plots you want.
 
 ### Function output
 
