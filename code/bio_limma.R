@@ -1,7 +1,6 @@
 ############################################################################################
-# Copyright (c) 2023 - Mucosal Immunology Lab, Monash University, Melbourne, Australia     #
+# Copyright (c) 2022 - Mucosal Immunology Lab, Monash University, Melbourne, Australia     #
 # Author: Matthew Macowan                                                                  #
-# Version date: 24.03.2023                                                                 #
 # This script is provided under the MIT licence (see LICENSE.txt for details)              #
 ############################################################################################
 
@@ -208,6 +207,37 @@ bio_limma <- function(input_data, metadata_var = NULL, metadata_condition = NULL
         test_df <- data.frame(input_data$samples)[metadata_condition,]
       } else {
         test_df <- data.frame(input_data$samples)
+      }
+    }
+  }
+  if (class(input_data) == 'EList') {
+    # Filter assay data by the conditional statement if present
+    if(!is.null(metadata_condition)) {
+      input_data$E <- input_data$E[, metadata_condition]
+    } else {
+      input_data <- input_data
+    }
+    
+    # Prepare data.frame for limma
+    bio_limma_data <- data.frame(input_data$E) 
+    
+    # Set rownames if provided (otherwise keep existing rownames)
+    if (!is.null(rownames)) {
+      rownames(bio_limma_data) <- rownames
+    }
+    
+    # Extract metadata
+    if (!is.null(metadata_var)) {
+      if (!is.null(metadata_condition)) {
+        test_df <- data.frame(input_data$targets[, metadata_var])[metadata_condition,]
+      } else {
+        test_df <- data.frame(input_data$targets[, metadata_var])
+      }
+    } else {
+      if (!is.null(metadata_condition)) {
+        test_df <- data.frame(input_data$targets)[metadata_condition,]
+      } else {
+        test_df <- data.frame(input_data$targets)
       }
     }
   }
@@ -616,7 +646,8 @@ bio_limma <- function(input_data, metadata_var = NULL, metadata_condition = NULL
         box_ylab <- case_when(
           class(input_data) == 'phyloseq' ~ 'Abundance',
           class(input_data) == 'SummarizedExperiment' ~ 'Intensity',
-          class(input_data) == 'DGEList' ~ 'Expression'
+          class(input_data) == 'DGEList' ~ 'Expression',
+          class(input_data) == 'EList' ~ 'Expression'
         )
         
         # Loop through the features
@@ -777,6 +808,7 @@ bio_limma <- function(input_data, metadata_var = NULL, metadata_condition = NULL
   if (class(input_data) == 'phyloseq') {input_metadata <- data.frame(sample_data(input_data))}
   if (class(input_data) == 'SummarizedExperiment') {input_metadata <- data.frame(input_data@metadata$metadata)}
   if (class(input_data) == 'DGEList') {input_metadata <- data.frame(input_data$samples)}
+  if (class(input_data) == 'EList') {input_metadata <- data.frame(input_data$targets)}
   
   # Make a list of all components above to return from function
   if (use_contrast_matrix) {
