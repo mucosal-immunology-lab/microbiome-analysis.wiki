@@ -63,6 +63,8 @@ The minimum required arguments for `bio_limma()` are:
 - `max_feature_plot_pages` (default = `NULL`): if an integer value is given, it will limit the number of feature plots generated &ndash; there will still be 12 plots per page. If you have a large number of significant features, setting this argument to something such as 5 or 10 can greatly speed up the function.
 - `use_voom` (default = FALSE): this is a used for RNAseq analysis, and will perform [voom](https://rdrr.io/bioc/limma/man/voom.html) transformation prior to running the `limma::fitLm()` using the input data and model matrix.
 - `force_feature_table_variable` (default = `NULL`): if you provide your own model matrix and contrast matrix, `bio_limma` will attempt to determine which metadata column is being referenced when it tries to generate the feature plots. It does so using the `stringdist` package, and does a decent job. However, if you decided to make "pretty" contrasts names that aren't all that similar to the metadata column name, `bio_limma` may make the wrong decision. By setting `force_feature_table_variable` to a string, you can ensure that get the plots you want.
+- `feature_plot_dot_colours` (default = `NULL`): you can colour your the dots in your feature plots using a categorical variable identified by providing a string with the name of a metadata column. Keep in mind this column should be complete to avoid potential errors (i.e. no `NA` values).
+- `feature_plot_beeswarm_cex` (default = `1`): use this value to determine the horizontal spacing of the dots. See [`ggbeeswarm` documentation](https://github.com/eclarke/ggbeeswarm) for more details.
 
 ### Function output
 

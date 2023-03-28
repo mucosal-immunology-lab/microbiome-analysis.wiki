@@ -13,11 +13,12 @@ bio_limma <- function(input_data, metadata_var = NULL, metadata_condition = NULL
                       use_groups_as_subtitle = FALSE, volc_plot_xlab = NULL, volc_plot_ylab = NULL, 
                       remove_low_variance_taxa = FALSE, plot_output_folder = NULL, plot_file_prefix = NULL, 
                       redo_boxplot_stats = FALSE, max_feature_plot_pages = NULL, use_voom = FALSE,
-                      force_feature_table_variable = NULL) {
+                      force_feature_table_variable = NULL, feature_plot_dot_colours = NULL,
+                      feature_plot_beeswarm_cex = 1) {
   # Load required packages
   pkgs <- c('BiocGenerics', 'base', 'ggtree', 'ggplot2', 'IRanges', 'Matrix', 'S4Vectors', 'biomformat', 'plotly', 
             'dplyr', 'rstatix', 'ggpubr', 'stats', 'phyloseq', 'SummarizedExperiment', 'ggpmisc', 'ggrepel', 'ggsci', 
-            'grDevices', 'here', 'limma', 'stringr', 'stringdist')
+            'grDevices', 'here', 'limma', 'stringr', 'stringdist', 'ggbeeswarm')
   for (pkg in pkgs) {
     suppressPackageStartupMessages(library(pkg, character.only = TRUE))
   }
@@ -81,8 +82,8 @@ bio_limma <- function(input_data, metadata_var = NULL, metadata_condition = NULL
   if (class(input_data) == 'phyloseq') {
     if (nrow(otu_table(input_data)) != nrow(tax_table(input_data))) { # Phyloseq-specific check
       stop('Please ensure that the OTU table and tax table of your phyloseq object have the same number of rows. 
-         This should be the case if you have generated your phyloseq object correctly, and ensured that 
-         taxa_are_rows = TRUE. I.e. "OTU <- otu_table(otu_matrix, taxa_are_rows = TRUE)".')
+            This should be the case if you have generated your phyloseq object correctly, and ensured that 
+            taxa_are_rows = TRUE. I.e. "OTU <- otu_table(otu_matrix, taxa_are_rows = TRUE)".')
     }
     
     # Filter phyloseq object by the conditional statement if present
@@ -258,7 +259,7 @@ bio_limma <- function(input_data, metadata_var = NULL, metadata_condition = NULL
   if (!is.null(model_formula_as_string)) {
     split_formula <- unlist(str_split(model_formula_as_string, pattern = '[+\\d~ ]* '))
     split_formula <- split_formula[!split_formula == ''] # Remove any empty character vector remnants
-    
+    split_formula <- c(split_formula, feature_plot_dot_colours) # Make sure the column for dot colours is retained
     if (length(split_formula) > 1) {
       test_df <- test_df[, split_formula] # Subset the identified columns from the test data.frame
     } else if (length(split_formula == 1)) {
@@ -634,9 +635,17 @@ bio_limma <- function(input_data, metadata_var = NULL, metadata_condition = NULL
         if (is.null(model_formula_as_string)) {
           bio_sig <- cbind(bio_sig_init, test_df[, k])
           colnames(bio_sig) <- c(colnames(bio_sig_init), k)
+          if (!is.null(feature_plot_dot_colours)) {
+            bio_sig <- cbind(bio_sig, test_df[, feature_plot_dot_colours])
+            
+          }
         } else {
           bio_sig <- cbind(bio_sig_init, test_df[, k]) 
           colnames(bio_sig) <- c(colnames(bio_sig_init), k)
+          if (!is.null(feature_plot_dot_colours)) {
+            bio_sig <- cbind(bio_sig, test_df[, feature_plot_dot_colours])
+            colnames(bio_sig) <- c(colnames(bio_sig_init), k, feature_plot_dot_colours)
+          }
         }
         
         # Create a blank list to hold these plots
@@ -704,9 +713,11 @@ bio_limma <- function(input_data, metadata_var = NULL, metadata_condition = NULL
               # Generate the plot
               p <- ggplot(bio_sig, aes_string(x = k, y = as.name(fx))) +
                 geom_boxplot(aes_string(fill = k)) +
-                geom_dotplot(binaxis = 'y', stackdir = 'center', binwidth = p_ydist / 30) +
+                #geom_dotplot(binaxis = 'y', stackdir = 'center', binwidth = p_ydist / 30) +
+                geom_beeswarm(aes_string(colour = feature_plot_dot_colours), cex = feature_plot_beeswarm_cex, size = 1) +
                 stat_compare_means(comparisons = combinations, size = 2.5) +
                 scale_fill_jama(alpha = 0.6) +
+                scale_colour_aaas() +
                 guides(fill = 'none') + 
                 labs(title = fx,
                      x = str_to_sentence(k),
@@ -726,9 +737,11 @@ bio_limma <- function(input_data, metadata_var = NULL, metadata_condition = NULL
               # Generate the plot
               p <- ggplot(bio_sig, aes_string(x = k, y = as.name(fx))) +
                 geom_boxplot(aes_string(fill = k)) +
-                geom_dotplot(binaxis = 'y', stackdir = 'center', binwidth = p_ydist / 30) +
+                #geom_dotplot(binaxis = 'y', stackdir = 'center', binwidth = p_ydist / 30) +
+                geom_beeswarm(aes_string(colour = feature_plot_dot_colours), cex = feature_plot_beeswarm_cex, size = 1) +
                 stat_pvalue_manual(data = stats_manual, label = 'limma_padj', size = 3) +
                 scale_fill_jama(alpha = 0.6) +
+                scale_colour_aaas() +
                 guides(fill = 'none') + 
                 labs(title = fx,
                      x = str_to_sentence(k),
@@ -789,7 +802,7 @@ bio_limma <- function(input_data, metadata_var = NULL, metadata_condition = NULL
       }
       
       if (length(feature_plots[[plot]]) > 0) {
-        plot_pages <- ggarrange(plotlist = feature_plots[[plot]], nrow = 4, ncol = 3)
+        plot_pages <- ggarrange(plotlist = feature_plots[[plot]], nrow = 4, ncol = 3, common.legend = TRUE)
         
         pdf(file = plot_fp, width = 8.5, height = 11, bg = 'white')
         if (class(plot_pages)[1] != 'list') {
