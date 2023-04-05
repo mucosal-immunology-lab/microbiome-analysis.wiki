@@ -214,7 +214,7 @@ do
 done
 
 # Mapping is done, and we no longer need bowtie2-build files
-rm mapping/*.bt2
+rm *.bt2
 ```
 
 A breakdown of the code (in case you want to edit this) is as follows:
