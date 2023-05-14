@@ -7,6 +7,7 @@
   - [Alpha diversity](#alpha-diversity)
     - [Example: longitudinal experiment with two groups](#example-longitudinal-experiment-with-two-groups)
   - [Beta diversity](#beta-diversity)
+    - [PERMANOVA of beta diversity](#permanova-of-beta-diversity)
   - [Taxonomic composition](#taxonomic-composition)
     - [Data preparation](#data-preparation)
     - [Taxonomic barplot by group](#taxonomic-barplot-by-group)
@@ -147,6 +148,37 @@ The resulting output file looks like this:
 </div>
 
 <kbd>[TOP OF PAGE](#microbiome-analysis)</kbd>
+
+### PERMANOVA of beta diversity
+
+In addition to this, performing a PERMANOVA on your dissimilarity matrix will provide you with the relevant statistics for assessing whether there is significant differences between your groups &ndash; keep in mind that the ordination plot is simply a way of visualising differences between samples.
+
+To do this, we will use the `adonis2` function from the `vegan` package, after first generating our dissimilarity matrix using the package's `vegdist`.
+
+* Here we will show an example with Bray-Curtis distance, but if you were using 16S data and wanted to calculate the distance matrix with UniFrac distances, you could replace the `vegdist` function with the `UniFrac` function from the `phyloseq` package.
+* As far as the `adonis2` function goes, the formula left-hand side takes a dissimilarity/distance matrix, and the right side takes the unquoted name(s) of columns from a data.frame (in this case the sample data object of our phyloseq object). As with other formulas in R, the right side can take multiple arguments, and can utilise both `+` and `*` notation.
+
+```r
+# Obtain the counts data and rotate it for downstream SAMPLE-wise PERMANOVA
+bact_counts <- t(data.frame(otu_table(bact_data_logCSS)))
+
+# Replace the zero values with a very small number to avoid NaN values in the dissimilarity matrix
+bact_counts[bact_counts == 0] <- 1e-12
+
+# Generate the Bray-Curtis dissimilarity matrix (or the appropriate distance metric)
+bact_bray_dist <- vegdist(bact_counts, method = 'bray')
+
+# Run PERMANOVA
+bact_bray_permanova <- adonis2(bact_bray_dist ~ group, data = data.frame(sample_data(bact_data_logCSS)))
+```
+
+This will provide an output that looks something like this:
+
+|  | Df | SumOfSqs | R2 | F | Pr(>F) |
+|---|---|---|---|---|---|
+| timeframe | 2 | 0.6863103 | 0.07398396 | 3.635218 | 0.001 |
+| Residual | 91 | 8.5901631 | 0.92601604 | NA | NA |
+| Total | 93 | 9.2764734 | 1.00000000 | NA | NA |
 
 ## Taxonomic composition
 
