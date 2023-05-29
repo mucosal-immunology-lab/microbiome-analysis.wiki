@@ -169,7 +169,7 @@ bact_counts[bact_counts == 0] <- 1e-12
 bact_bray_dist <- vegdist(bact_counts, method = 'bray')
 
 # Run PERMANOVA
-bact_bray_permanova <- adonis2(bact_bray_dist ~ group, data = data.frame(sample_data(bact_data_logCSS)))
+bact_bray_permanova <- adonis2(bact_bray_dist ~ group, data = data.frame(sample_data(bact_data_logCSS)), permutations = 1e4)
 ```
 
 This will provide an output that looks something like this:
