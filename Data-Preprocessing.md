@@ -197,11 +197,26 @@ saveRDS(bact_data_filtered, here::here('output', 'bact_data_filtered.rds'))
 
 ### Diversity
 
-We can add Shannon diversity index information at this time, so it will be incorporated into any normalised datasets.
+We can add diversity index information at this time, so it will be incorporated into any normalised datasets. The Shannon, Chao1, and Simpson indices are all provided as part of the `phyloseq` package. For the Hill diversity index, you will need to install the `hillR` package.
 
-```{r}
-# Estimate Shannon index
-sample_data(bact_data_filtered)$Diversity <- estimate_richness(bact_data_filtered, split = TRUE, measures = c('Shannon'))$Shannon
+The `rotate_df()` function can be found in the code section [here](code/rotate_df.R)
+
+```r
+# Estimate Shannon index and retrieve the number of ASVs (observed) for bacteria
+sample_data(bact_data_filtered)$Shannon <- estimate_richness(bact_data_filtered, split = TRUE, measures = c('Shannon'))$Shannon
+
+# Estimate Chao1 index (richness)
+sample_data(bact_data_filtered)$Chao1 <- estimate_richness(bact_data_filtered, split = TRUE, measures = c('Chao1'))$Chao1
+
+# Estimate Simpson index
+sample_data(bact_data_filtered)$Simpson <- estimate_richness(bact_data_filtered, split = TRUE, measures = c('Simpson'))$Simpson
+
+# Estimate Hill diversity with a phylogenetic tree
+library(hillR)
+sample_data(bact_data_filtered)$Hill <- hill_phylo(comm = data.frame(otu_table(bact_data_filtered)) %>% rotate_df(), tree = bact_data_filtered@phy_tree, q = 0)
+
+# Or Hill diversity without a phylogenetic tree
+sample_data(bact_data_filtered)$Hill <- hill_taxa(comm = data.frame(otu_table(bact_data_filtered)) %>% rotate_df(), q = 0)
 ```
 
 <kbd>[TOP OF PAGE](#microbiome-analysis)</kbd>
