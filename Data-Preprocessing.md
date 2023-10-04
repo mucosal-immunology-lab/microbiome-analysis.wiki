@@ -123,7 +123,9 @@ kraken2_tax_table <- bact_kraken2_input$kraken2_tax_table
 
 ### Prepare metadata
 
-Your metadata should be prepared with columns in the same order as your OTU table, with identical column names.
+Your metadata should be prepared with row names in the same order as the sample names in your OTU table, with identical names.
+
+This will ensure your metadata will be matched to the count data.
 
 ### Import data into a phyloseq object
 
