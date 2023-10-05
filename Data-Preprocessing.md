@@ -335,10 +335,6 @@ ggsave(here('figures', 'ordination', 'bact_PCoA_unifrac_batchCorrected.pdf'), p_
        width = 28, height = 14, units = 'cm')
 ```
 
-An example of the batch correction with 16S sequencing from two different sequencing locations is shown below, with weighted UniFrac distance.
-
-
-
 #### For 16S sequencing
 
 ```r
@@ -382,6 +378,8 @@ p_arr <- ggarrange(bact_ord_plot, bact_bc_ord_plot, nrow = 1, common.legend = TR
 ggsave(here('figures', 'ordination', 'bact_PCoA_unifrac_batchCorrected.pdf'), p_arr,
        width = 28, height = 14, units = 'cm')
 ```
+
+An example of the batch correction with 16S sequencing from two different sequencing locations is shown below, with weighted UniFrac distance.
 
 <div align="center">
   <img src="./assets/bact_PCoA_unifrac_batchCorrected.png" width = 75%>
