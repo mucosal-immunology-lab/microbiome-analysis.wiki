@@ -15,6 +15,9 @@
     - [Import data into a phyloseq object](#import-data-into-a-phyloseq-object-1)
   - [Filtering and normalisation](#filtering-and-normalisation)
     - [Diversity](#diversity)
+    - [Batch correction](#batch-correction)
+      - [For shotgun sequencing](#for-shotgun-sequencing)
+      - [For 16S sequencing](#for-16s-sequencing)
     - [Normalisation](#normalisation)
     - [Write OTU tables to `.csv` files](#write-otu-tables-to-csv-files)
     - [Data agglomeration](#data-agglomeration)
@@ -215,13 +218,160 @@ sample_data(bact_data_filtered)$Simpson <- estimate_richness(bact_data_filtered,
 
 # Estimate Hill diversity with a phylogenetic tree
 library(hillR)
-sample_data(bact_data_filtered)$Hill <- hill_phylo(comm = data.frame(otu_table(bact_data_filtered)) %>% rotate_df(), tree = bact_data_filtered@phy_tree, q = 0)
+sample_data(bact_data_filtered)$Hill_phylo <- hill_phylo(comm = data.frame(otu_table(bact_data_filtered)) %>% rotate_df(), tree = bact_data_filtered@phy_tree, q = 0)
 
 # Or Hill diversity without a phylogenetic tree
-sample_data(bact_data_filtered)$Hill <- hill_taxa(comm = data.frame(otu_table(bact_data_filtered)) %>% rotate_df(), q = 0)
+sample_data(bact_data_filtered)$Hill_taxa <- hill_taxa(comm = data.frame(otu_table(bact_data_filtered)) %>% rotate_df(), q = 0)
 ```
 
 <kbd>[TOP OF PAGE](#microbiome-analysis)</kbd>
+
+### Batch correction
+
+`MMUPHin` is an R package implementing meta-analysis methods for microbial community profiles. It has interfaces for: a) covariate-controlled batch and study effect adjustment, b) meta-analytic differential abundance testing, and meta-analytic discovery of c) discrete (cluster-based) or d) continuous unsupervised population structure.
+
+Install the tool using Bioconductor:
+
+```r
+BiocManager::isntall('MMUPHin')
+```
+
+We will first extract the OTU counts table and metadata as data.frame objects from our phyloseq object.
+
+```r
+# Recover phyloseq object
+bact_data_filtered <- readRDS('output', 'bact_data_filtered.rds')
+
+# Prepare data for batch correction
+bact_abd <- data.frame(bact_data_filtered@otu_table)
+bact_meta <- data.frame(bact_data_filtered@sam_data)
+```
+
+We can now correct the data according to batch identity, as well as study condition or treatment group for example (i.e. some other covariate). We can then replace the OTU table component of our phyloseq object.
+
+```r
+# Batch correct the OTU data, taking group into account as a covariate
+fit_adjust_batch <- adjust_batch(feature_abd = bact_abd,
+                                 batch = 'batch',
+                                 covariates = 'group',
+                                 data = bact_meta,
+                                 control = list(verbose = TRUE))
+
+# Replace OTU data with batch-corrected data
+bact_data_bc <- bact_data_filtered
+bact_data_bc@otu_table <- otu_table(fit_adjust_batch$feature_abd_adj, taxa_are_rows = TRUE)
+
+# Save phyloseq
+saveRDS(bact_data_bc, here('output', 'bact_data_bc.rds'))
+```
+
+We should also use PERMANOVA analysis to determine whether batch correction was successful. We will use the `adonis2` function from the `vegan` package.
+
+#### For shotgun sequencing
+
+```r
+# Obtain the counts data and rotate it for downstream SAMPLE-wise PERMANOVA
+bact_counts <- t(data.frame(otu_table(bact_data_filtered)))
+bact_counts_bc <- t(data.frame(otu_table(bact_data_bc)))
+
+# Replace the zero values with a very small number to avoid NaN values in the dissimilarity matrix
+bact_counts[bact_counts == 0] <- 1e-12
+bact_counts_bc[bact_counts_bc == 0] <- 1e-12
+
+# Generate the Bray-Curtis dissimilarity matrix (or the appropriate distance metric)
+bact_bray_dist <- vegdist(bact_counts, method = 'bray')
+bact_bray_dist_bc <- vegdist(bact_counts_bc, method = 'bray')
+
+# Run PERMANOVA
+bact_bray_permanova <- adonis2(bact_bray_dist ~ batch + group, data = data.frame(sample_data(bact_data_filtered)), permutations = 1e6)
+perm_label <- paste0('SS: ', round(bact_bray_permanova$SumOfSqs[1], 4),
+                     '\nR2: ', round(bact_bray_permanova$R2[1], 4),
+                     '\np: ', round(bact_bray_permanova$`Pr(>F)`[1], 4))
+
+bact_bc_bray_permanova <- adonis2(bact_bray_dist_bc ~ batch + group, data = data.frame(sample_data(bact_data_bc)), permutations = 1e6)
+perm_bc_label <- paste0('SS: ', round(bact_bc_bray_permanova$SumOfSqs[1], 4),
+                        '\nR2: ', round(bact_bc_bray_permanova$R2[1], 4),
+                        '\np: ', round(bact_bc_bray_permanova$`Pr(>F)`[1], 4))
+
+# Bacterial ordination
+(bact_ord_plot <- plot_ordination(bact_data_filtered, ordinate(bact_data_filtered, 'PCoA', 'bray', weighted = TRUE)) +
+    stat_ellipse(aes(fill = batch), geom = 'polygon', type = 't', level = 0.9, alpha = 0.2) +
+    scale_shape_identity() +
+    geom_point(aes(fill = batch), shape = 21, size = 3) +
+    scale_fill_jama(name ='Batch') +
+    annotate('text', x = 0.4, y = 0.3, label = perm_label) +
+    theme_pubr(legend = 'right') +
+    labs(title = 'Bacteria PCoA - Bray-Curtis distance',
+         subtitle = 'Pre batch-correction with MMUPHin'))
+
+(bact_bc_ord_plot <- plot_ordination(bact_data_bc, ordinate(bact_data_bc, 'PCoA', 'bray', weighted = TRUE)) +
+    stat_ellipse(aes(fill = batch), geom = 'polygon', type = 't', level = 0.9, alpha = 0.2) +
+    scale_shape_identity() +
+    geom_point(aes(fill = batch), shape = 21, size = 3) +
+    scale_fill_jama(name ='Batch') +
+    annotate('text', x = 0.3, y = -0.4, label = perm_bc_label) +
+    theme_pubr(legend = 'right') +
+    labs(title = 'Bacteria PCoA - Bray-Curtis distance',
+         subtitle = 'Post batch-correction with MMUPHin'))
+
+p_arr <- ggarrange(bact_ord_plot, bact_bc_ord_plot, nrow = 1, common.legend = TRUE, legend = 'right')
+ggsave(here('figures', 'ordination', 'bact_PCoA_unifrac_batchCorrected.pdf'), p_arr,
+       width = 28, height = 14, units = 'cm')
+```
+
+An example of the batch correction with 16S sequencing from two different sequencing locations is shown below, with weighted UniFrac distance.
+
+
+
+#### For 16S sequencing
+
+```r
+# Generate the unifrac dissimilarity matrix (or the appropriate distance matrix)
+bact_unifrac_dist <- phyloseq::distance(bact_data_filtered, method = 'wunifrac', type = 'samples')
+bact_bc_unifrac_dist <- phyloseq::distance(bact_data_bc, method = 'wunifrac', type = 'samples')
+
+# Run PERMANOVA
+bact_unifrac_permanova <- adonis2(bact_unifrac_dist ~ location, data = data.frame(sample_data(bact_data_filtered)), permutations = 1e6)
+perm_label <- paste0('SS: ', round(bact_unifrac_permanova$SumOfSqs[1], 4),
+                     '\nR2: ', round(bact_unifrac_permanova$R2[1], 4),
+                     '\np: ', round(bact_unifrac_permanova$`Pr(>F)`[1], 4))
+
+bact_bc_unifrac_permanova <- adonis2(bact_bc_unifrac_dist ~ location, data = data.frame(sample_data(bact_data_bc)), permutations = 1e6)
+perm_bc_label <- paste0('SS: ', round(bact_bc_unifrac_permanova$SumOfSqs[1], 4),
+                        '\nR2: ', round(bact_bc_unifrac_permanova$R2[1], 4),
+                        '\np: ', round(bact_bc_unifrac_permanova$`Pr(>F)`[1], 4))
+
+# Bacterial ordination
+(bact_ord_plot <- plot_ordination(bact_data_filtered, ordinate(bact_data_filtered, 'PCoA', 'unifrac', weighted = TRUE)) +
+    stat_ellipse(aes(fill = batch), geom = 'polygon', type = 't', level = 0.9, alpha = 0.2) +
+    scale_shape_identity() +
+    geom_point(aes(fill = batch), shape = 21, size = 3) +
+    scale_fill_jama(name ='Batch') +
+    annotate('text', x = 0.4, y = 0.3, label = perm_label) +
+    theme_pubr(legend = 'right') +
+    labs(title = 'Bacteria PCoA - Weighted Unifrac',
+         subtitle = 'Pre batch-correction with MMUPHin'))
+
+(bact_bc_ord_plot <- plot_ordination(bact_data_bc, ordinate(bact_data_bc, 'PCoA', 'unifrac', weighted = TRUE)) +
+    stat_ellipse(aes(fill = batch), geom = 'polygon', type = 't', level = 0.9, alpha = 0.2) +
+    scale_shape_identity() +
+    geom_point(aes(fill = batch), shape = 21, size = 3) +
+    scale_fill_jama(name ='Batch') +
+    annotate('text', x = 0.3, y = -0.4, label = perm_bc_label) +
+    theme_pubr(legend = 'right') +
+    labs(title = 'Bacteria PCoA - Weighted Unifrac',
+         subtitle = 'Post batch-correction with MMUPHin'))
+
+p_arr <- ggarrange(bact_ord_plot, bact_bc_ord_plot, nrow = 1, common.legend = TRUE, legend = 'right')
+ggsave(here('figures', 'ordination', 'bact_PCoA_unifrac_batchCorrected.pdf'), p_arr,
+       width = 28, height = 14, units = 'cm')
+```
+
+<div align="center">
+  <img src="./assets/bact_PCoA_unifrac_batchCorrected.png" width = 75%>
+</div>
+
+<kbd>[TOP OF PAGE](#data-preprocessing)</kbd>
 
 ### Normalisation
 
