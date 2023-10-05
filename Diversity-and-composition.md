@@ -101,6 +101,30 @@ That would produce this plot:
 
 <kbd>[TOP OF PAGE](#microbiome-analysis)</kbd>
 
+We can also loop through all the available diversity metrics and produce a combined plot with `ggarrange` as follows:
+
+```r
+# Plot the diversity metrics
+diversity_plots <- list()
+for (i in c('Shannon', 'Chao1', 'Simpson', 'Hill_phylo', 'Hill_taxa')) {
+  p <- ggplot(bact_df_samples, aes(x = group, y = .data[[i]])) +
+    geom_violin(aes(y = .data[[i]], fill = group), scale = 'area', trim = FALSE) +
+    geom_boxplot(aes(y = .data[[i]], fill = group), width = 0.2) +
+    geom_dotplot(binaxis = 'y', stackdir = 'center', dotsize = 1) +
+    scale_fill_jama(alpha = 0.5, name = 'Group') +
+    scale_color_aaas() +
+    labs(title = paste0(i, ' Index'),
+         x = 'Group',
+         y = paste0(i, ' Diversity Index')) +
+    stat_compare_means(comparisons = list(c('Sham', 'DrugXYZ')), size = 3) +
+    theme_pubr(legend = 'right')
+  diversity_plots[[i]] <- p
+}
+p_arr <- ggarrange(plotlist = diversity_plots, nrow = 1, common.legend = TRUE, legend = 'none')
+ggsave(here::here('figures', 'diversity', 'treatment_diversity_metrics.pdf'), p_arr,
+       width = 35, height = 8, units = 'cm')
+```
+
 ## Beta diversity
 
 Beta diversity represents **between-sample** diversity. Continuing on from our example above, because the taxonomic composition may vary greatly with time, if we were to plot ordination plots for all samples together, we may lose clarity and minimise resolution/separation of data points at each of the time points individually.

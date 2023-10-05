@@ -261,6 +261,22 @@ fit_adjust_batch <- adjust_batch(feature_abd = bact_abd,
 bact_data_bc <- bact_data_filtered
 bact_data_bc@otu_table <- otu_table(fit_adjust_batch$feature_abd_adj, taxa_are_rows = TRUE)
 
+# Estimate Shannon index and retrieve the number of ASVs (observed) for bacteria
+sample_data(bact_data_bc)$Shannon <- estimate_richness(bact_data_bc, split = TRUE, measures = c('Shannon'))$Shannon
+
+# Estimate Chao1 index (richness)
+sample_data(bact_data_bc)$Chao1 <- estimate_richness(bact_data_bc, split = TRUE, measures = c('Chao1'))$Chao1
+
+# Estimate Simpson index
+sample_data(bact_data_bc)$Simpson <- estimate_richness(bact_data_bc, split = TRUE, measures = c('Simpson'))$Simpson
+
+# Estimate Hill diversity with a phylogenetic tree
+library(hillR)
+sample_data(bact_data_bc)$Hill_phylo <- hill_phylo(comm = data.frame(otu_table(bact_data_bc)) %>% rotate_df(), tree = bact_data_bc@phy_tree, q = 0)
+
+# Or Hill diversity without a phylogenetic tree
+sample_data(bact_data_bc)$Hill_taxa <- hill_taxa(comm = data.frame(otu_table(bact_data_bc)) %>% rotate_df(), q = 0)
+
 # Save phyloseq
 saveRDS(bact_data_bc, here('output', 'bact_data_bc.rds'))
 ```
