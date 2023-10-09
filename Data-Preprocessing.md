@@ -13,6 +13,7 @@
     - [Load Kraken2/Bracken output](#load-kraken2bracken-output)
     - [Prepare metadata](#prepare-metadata-1)
     - [Import data into a phyloseq object](#import-data-into-a-phyloseq-object-1)
+  - [Decontamination](#decontamination)
   - [Filtering and normalisation](#filtering-and-normalisation)
     - [Diversity](#diversity)
     - [Batch correction](#batch-correction)
@@ -160,9 +161,84 @@ rm(list = c('otu_mat', 'tax_mat', 'samples_df', 'OTU', 'TAX'))
 
 <kbd>[TOP OF PAGE](#microbiome-analysis)</kbd>
 
+## Decontamination
+
+We will use the R [`decontam`](https://benjjneb.github.io/decontam/vignettes/decontam_intro.html) package to remove ASVs/taxa that are more prevalent in our negative controls than in real samples.
+
+The `isContaminant` function also offers other methods for detection and removal of contaminants, and these can be viewed in the package documentation. This method uses the prevalence (presence/absence across samples) of each sequence feature in true positive samples compared to those in negative controls to identify contaminants.
+
+We will first remove super low read count samples, and then summarise our negative control samples in a logical variable called `is_neg`, where `TRUE` indicates negative controls and `FALSE` indicates real samples.
+
+We can then create a data.frame object to inspect which features have been identified as contaminants.
+
+```r
+# Remove very low count samples
+minreadsThreshold <- 250
+nsamples(bact_data_raw)
+bact_data_raw <- prune_samples(colSums(otu_table(bact_data_raw)) > minreadsThreshold, bact_data_raw)
+nsamples(bact_data_raw)
+
+# Re-identify the negative controls
+sample_data(bact_data_raw)$is_neg <- sample_data(bact_data_raw)$group == 'Negative_control'
+
+# Determine contaminants based on prevalence in negative controls
+contamdf_prev <- isContaminant(bact_data_raw, method = 'prevalence', neg = 'is_neg', threshold = 0.5)
+table(contamdf_prev$contaminant)
+
+# See which ASVs were contaminants
+(contaminants <- data.frame(tax_table(bact_data_raw)[contamdf_prev$contaminant, 8], row.names = NULL))
+```
+
+Now that we have this data, we can visually inspect the identified contaminants using a presence/absence scatter plot, with the prevalence in negative controls along the x-axis, and prevalence in true samples along the y-axis.
+
+Once we have made this plot, we can remove both the contaminant features and the negative control samples from our phyloseq object. Then we will be ready for filtering and normalisation. In this way, the contaminant read counts won't be counted towards the reads we are actually interested in.
+
+```r
+# Make phyloseq object of presence-absence in negative controls and true samples
+ps_pa <- transform_sample_counts(bact_data_raw, function(abund) 1 * (abund > 0))
+ps_pa_pos <- phyloseq::subset_samples(ps_pa, is_neg == FALSE)
+ps_pa_neg <- phyloseq::subset_samples(ps_pa, is_neg == TRUE)
+
+# Make data.frame of prevalence in positive and negative samples
+df_pa <- data.frame('pa_pos' = taxa_sums(ps_pa_pos), 
+                    'pa_neg' = taxa_sums(ps_pa_neg),
+                    'contaminant' = contamdf_prev$contaminant)
+rownames(df_pa) <- tax_table(ps_pa)[,8]
+df_pa$contaminant <- ifelse(df_pa$pa_pos == 0 & df_pa$pa_neg > 0, TRUE, df_pa$contaminant)
+
+# Visualise the contaminants
+(decontam_plot <- ggplot(data = df_pa, aes(x = pa_neg, y = pa_pos)) + 
+    geom_point(aes(colour = contaminant, fill = contaminant), 
+               shape = 21, alpha = 0.5, 
+               position = position_jitter(width = 0.05, height = 0.05)) +
+    scale_fill_npg(name = 'Contaminant') +
+    scale_colour_npg(name = 'Contaminant') +
+    labs(title = 'Decontam results',
+         x = 'Prevalence (Negative Controls)',
+         y = 'Prevalence (True Samples)')
+)
+ggsave(here::here('figures', 'contaminant_scatter.pdf'), decontam_plot,
+       width = 16, height = 12, units = 'cm')
+
+# Remove contaminants
+bact_data_clean <- prune_taxa(!df_pa$contaminant, bact_data_raw)
+
+# Keep only samples
+bact_data_clean <- phyloseq::subset_samples(bact_data_clean, BT_group != '5_Negative_control')
+saveRDS(bact_data_clean, here::here('output', 'bact_data_clean_decontam.rds'))
+```
+
+An example of the contaminant scatter plot is shown here:
+
+<div align="center">
+  <img src="./assets/contaminant_scatter_kraken.jpg" width = 75%>
+</div>
+
+<kbd>[TOP OF PAGE](#data-preprocessing)</kbd>
+
 ## Filtering and normalisation
 
-At this stage, we should now have a single, unified `phyloseq` object that contains all of our count data, taxonomic information, and sample metadata:
+At this stage, we should now have a single, decontaminated, unified `phyloseq` object that contains all of our count data, taxonomic information, and sample metadata:
 
 * `bact_data_raw`: the raw `phyloseq` object before filtering and normalisation (can be derived from either 16S rRNA amplicon or shotgun metagenomic sequencing data).
 
