@@ -289,7 +289,7 @@ The resulting output file looks like this:
 
 ## Ratios between bacterial phyla
 
-In particular the ratio between Firmicutes and Bacteroidetes is a popular measure, often used in assessing the health of the gastrointestinal microbiome. That said, we can look at the ratios of all phyla using the [`phyla_ratios()`](https://github.com/mucosal-immunology-lab/microbiome-analysis/blob/main/phyla_ratios.R) function we provide here.
+In particular the ratio between Firmicutes and Bacteroidetes is a popular measure, often used in assessing the health of the gastrointestinal microbiome. That said, we can look at the ratios of all phyla using the [`phyla_ratios()`](./code/phyla_ratios.R) function we provide here.
 
 ### Arguments for `phyla_ratios()`
 
