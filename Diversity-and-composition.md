@@ -183,14 +183,8 @@ To do this, we will use the `adonis2` function from the `vegan` package, after f
 * As far as the `adonis2` function goes, the formula left-hand side takes a dissimilarity/distance matrix, and the right side takes the unquoted name(s) of columns from a data.frame (in this case the sample data object of our phyloseq object). As with other formulas in R, the right side can take multiple arguments, and can utilise both `+` and `*` notation.
 
 ```r
-# Obtain the counts data and rotate it for downstream SAMPLE-wise PERMANOVA
-bact_counts <- t(data.frame(otu_table(bact_data_logCSS)))
-
-# Replace the zero values with a very small number to avoid NaN values in the dissimilarity matrix
-bact_counts[bact_counts == 0] <- 1e-12
-
 # Generate the Bray-Curtis dissimilarity matrix (or the appropriate distance metric)
-bact_bray_dist <- vegdist(bact_counts, method = 'bray')
+bact_bray_dist <- phyloseq::distance(bact_data_logCSS, method = 'bray')
 
 # Run PERMANOVA
 bact_bray_permanova <- adonis2(bact_bray_dist ~ group, data = data.frame(sample_data(bact_data_logCSS)), permutations = 1e4)
