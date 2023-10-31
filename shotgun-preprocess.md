@@ -13,11 +13,11 @@ Here we discuss how to process the raw sequencing reads directly from the Illumi
 
 Our runs are stored in Vault storage, and need to be transferred to the M3 MASSIVE cluster for processing. To inspect your files, the simplest way is to use FileZilla by setting up an SFTP connection as below. You need to ensure you have file access to the Vault prior to this.
 
-<img src="../assets/vaultv2.png" width=75%>
+<img src="./assets/vaultv2.png" width=75%>
 
 The basic file structure on the Vault should look something like below, with a main folder (long name) that contains the relevant files you need, and generally some sort of metadata file. You need to ensure that you have given all permissions to every file so that you can transfer them to the cluster &ndash; you can do this by right clicking the NovaSeq parent folder, selecting `File Attributes...`, and then adding all of the `Read`, `Write`, and `Execute` permissions, ensuring you select `Recurse into subdirectories`.
 
-<img src="../assets/fz_novaseq_files.png" width=75%>
+<img src="./assets/fz_novaseq_files.png" width=75%>
 
 ## Transfer files to the cluster
 
