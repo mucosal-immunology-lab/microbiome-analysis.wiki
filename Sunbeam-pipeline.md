@@ -29,7 +29,7 @@ This pipeline is based on Sunbeam, MetaLAFFA, and Anvi'o pipelines, which provid
 
 Click [here](./code/Cluster-usage) for more information about how to work on the cluster and download data directly from basespace.
 
-If you need to pre-process output directly from the NovaSeq, please see [here](./code/shotgun-preprocess.md) for the process.
+If you need to pre-process output directly from the NovaSeq, please see [here](./code/shotgun-preprocess) for the process.
 
 ## 1) SUNBEAM: Host reads decontamination and taxonomy profiling
 
