@@ -8,6 +8,8 @@ Here we discuss how to process the raw sequencing reads directly from the Illumi
     - [Sequencing data transfer](#sequencing-data-transfer)
     - [BCL Convert sample sheet preparation](#bcl-convert-sample-sheet-preparation)
   - [BCL Convert](#bcl-convert)
+    - [Install](#install)
+    - [Run](#run)
 
 ## What you should have "out of the box"
 
@@ -57,14 +59,28 @@ Abx6_d21,TAGGCATG,CTCTCTAT
 
 ## BCL Convert
 
+### Install
+
+Visit the Illumina support website and copy the link for the latest CentOS version of the BCL Convert tool.
+
+```bash
+# Download from the support website in the main folder
+wget https://webdata.illumina.com/downloads/software/bcl-convert/bcl-convert-4.2.4-2.el7.x86_64.rpm
+
+# Install using rpm2cpio (change file name as required)
+module load rpm2cpio
+rpm2cpio bcl-convert-4.2.4-2.el7.x86_64.rpm | cpio -idv
+```
+
+The most up-to-date bcl-convert will be inside the output `usr/bin/` folder.
+
+### Run
+
 With the `raw_data` folder and `samplesheet.txt` both in the same directory, we can now run BCL Convert to generate our demultiplexed FASTQ files. Ensure you have at least 64GB of RAM in your interactive smux session.
 
 ```bash
-# Load the bcl-convert module
-module load bclconvert
-
 # Run bcl-convert
-bcl-convert \
+./usr/bin/bcl-convert \
     --bcl-input-directory raw_data \
     --output-directory fastq_files \
     --sample-sheet samplesheet.txt
