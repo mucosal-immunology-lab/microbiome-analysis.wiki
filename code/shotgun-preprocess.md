@@ -5,6 +5,9 @@ Here we discuss how to process the raw sequencing reads directly from the Illumi
 - [Handling NovaSeq sequencing outputs](#handling-novaseq-sequencing-outputs)
   - [What you should have "out of the box"](#what-you-should-have-out-of-the-box)
   - [Transfer files to the cluster](#transfer-files-to-the-cluster)
+    - [Sequencing data transfer](#sequencing-data-transfer)
+    - [BCL Convert sample sheet preparation](#bcl-convert-sample-sheet-preparation)
+  - [BCL Convert](#bcl-convert)
 
 ## What you should have "out of the box"
 
@@ -18,8 +21,51 @@ The basic file structure on the Vault should look something like below, with a m
 
 ## Transfer files to the cluster
 
+### Sequencing data transfer
+
 Navigate to an appropriate project folder on the cluster. An example command is shown below for transferring the data folder into a new folder called `raw_data` using `rsync`. If it doesn't exist, the folder you name will be created for you.
 
 ```bash
 rsync -aHWv --stats --progress MONASH\\mmac0026@vault-v2.erc.monash.edu:Marsland-CCS-RAW-Sequencing-Archive/vault/03_NovaSeq/NovaSeq25_Olaf_Shotgun/231025_A00611_0223_AHGMNNDRX2/ raw_data/
 ```
+
+### BCL Convert sample sheet preparation
+
+Create a sample sheet document for BCL Convert (the tool that will demultiplex and prepare out FASTQ files from the raw data). The full documentation can be viewed [here](https://support.illumina.com/content/dam/illumina-support/documents/documentation/software_documentation/bcl_convert/bcl-convert-v3-7-5-software-guide-1000000163594-00.pdf).
+
+The document should be in the following format, where `index` is the `i7 adapter sequence` and `index2` is the `i5 adapter sequence`. An additional first column called `Lane` can be provided to specify a particular lane number only for FASTQ file generation. We will call this file `samplesheet.txt`
+
+```bash
+[Header]
+FileFormatVersion,2
+
+[BCLConvert_Settings]
+CreateFastqForIndexReads,0
+
+[BCLConvert_Data]
+Sample_ID,index,index2
+Abx1_d21,TAAGGCGA,CTCTCTAT
+Abx2_d21,CGTACTAG,CTCTCTAT
+Abx3_d21,AGGCAGAA,CTCTCTAT
+Abx4_d21,TCCTGAGC,CTCTCTAT
+Abx5_d21,GGACTCCT,CTCTCTAT
+Abx6_d21,TAGGCATG,CTCTCTAT
+#etc.
+```
+
+## BCL Convert
+
+With the `raw_data` folder and `samplesheet.txt` both in the same directory, we can now run BCL Convert to generate our demultiplexed FASTQ files. Ensure you have at least 64GB of RAM in your interactive smux session.
+
+```bash
+# Load the bcl-convert module
+module load bclconvert
+
+# Run bcl-convert
+bcl-convert \
+    --bcl-input-directory raw_data \
+    --output-directory fastq_files \
+    --sample-sheet samplesheet.txt
+```
+
+This will create a new output folder called `fastq_files` that contains your demultiplexed samples.
