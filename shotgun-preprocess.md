@@ -61,7 +61,9 @@ Abx6_d21,TAGGCATG,CTCTCTAT
 
 ### Install
 
-Visit the Illumina support website and copy the link for the latest CentOS version of the BCL Convert tool.
+If you feel the need to have the latest version, visit the Illumina support website and copy the link for the latest CentOS version of the BCL Convert tool.
+
+Otherwise use the version that is available on the M3 MASSIVE cluster, and skip to the run section.
 
 ```bash
 # Download from the support website in the main folder
@@ -72,15 +74,17 @@ module load rpm2cpio
 rpm2cpio bcl-convert-4.2.4-2.el7.x86_64.rpm | cpio -idv
 ```
 
-The most up-to-date bcl-convert will be inside the output `usr/bin/` folder.
+The most up-to-date bcl-convert will be inside the output `usr/bin/` folder, and can be called from that location.
 
 ### Run
 
 With the `raw_data` folder and `samplesheet.txt` both in the same directory, we can now run BCL Convert to generate our demultiplexed FASTQ files. Ensure you have at least 64GB of RAM in your interactive smux session.
 
+You will need a very high limit for open files &ndash; BCL Convert will attempt to set this limit to 65,535. However, by default, the limit on the M3 MASSIVE cluster is only 1,024 and cannot be increased by users themselves.
+
 ```bash
 # Run bcl-convert
-./usr/bin/bcl-convert \
+bcl-convert \
     --bcl-input-directory raw_data \
     --output-directory fastq_files \
     --sample-sheet samplesheet.txt
