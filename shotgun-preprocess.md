@@ -39,6 +39,8 @@ The document should be in the following format, where `index` is the `i7 adapter
 
 If you make this on a Windows system, ensure you save your output encoded by `UTF-8` and not `UTF-8 with BOM`.
 
+An example sample sheet is given [here](./assets/samplesheet.txt)
+
 ```bash
 [Header]
 FileFormatVersion,2
@@ -47,13 +49,12 @@ FileFormatVersion,2
 CreateFastqForIndexReads,0
 
 [BCLConvert_Data]
-Sample_ID,index,index2
-Abx1_d21,TAAGGCGA,CTCTCTAT
-Abx2_d21,CGTACTAG,CTCTCTAT
-Abx3_d21,AGGCAGAA,CTCTCTAT
-Abx4_d21,TCCTGAGC,CTCTCTAT
-Abx5_d21,GGACTCCT,CTCTCTAT
-Abx6_d21,TAGGCATG,CTCTCTAT
+Sample_ID,i7_adapter,index,i5_adapter,index2
+Abx1_d21,N701,TAAGGCGA,S502,ATAGAGAG
+Abx2_d21,N702,CGTACTAG,S502,ATAGAGAG
+Abx3_d21,N703,AGGCAGAA,S502,ATAGAGAG
+Abx4_d21,N704,TCCTGAGC,S502,ATAGAGAG
+Abx5_d21,N705,GGACTCCT,S502,ATAGAGAG
 #etc.
 ```
 
