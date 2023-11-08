@@ -82,6 +82,13 @@ With the `raw_data` folder and `samplesheet.txt` both in the same directory, we 
 
 You will need a very high limit for open files &ndash; BCL Convert will attempt to set this limit to 65,535. However, by default, the limit on the M3 MASSIVE cluster is only 1,024 and cannot be increased by users themselves.
 
+You can request additional open file limit from the M3 MASSIVE help desk, and can set the file limit accordingly:
+
+```bash
+# Increase the open file limit to 65,535
+ulimit -n 65535
+```
+
 ```bash
 # Run bcl-convert
 bcl-convert \
