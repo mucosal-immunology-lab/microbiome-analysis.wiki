@@ -95,8 +95,8 @@ TAX <- tax_table(tax_mat)
 samples <- sample_data(samples_df)
 sample_names(samples) <- colnames(otu_mat)
 
-# Import data into a phyloseq object
-bact_data_raw <- phyloseq(OTU, TAX, samples)
+# Import data into a phyloseq object (omit tree if using shotgun)
+bact_data_raw <- phyloseq(OTU, TAX, samples, phy_tree(bact_tree$tree))
 
 # Remove temp files
 rm(list = c('otu_mat', 'tax_mat', 'samples_df', 'OTU', 'TAX'))
