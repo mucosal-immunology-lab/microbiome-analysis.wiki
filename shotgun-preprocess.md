@@ -37,6 +37,8 @@ Create a sample sheet document for BCL Convert (the tool that will demultiplex a
 
 The document should be in the following format, where `index` is the `i7 adapter sequence` and `index2` is the `i5 adapter sequence`. An additional first column called `Lane` can be provided to specify a particular lane number only for FASTQ file generation. We will call this file `samplesheet.txt`.
 
+For the indexes, **both** sequences used on the sample sheet should be the reverse complement of the actual sequences.
+
 If you make this on a Windows system, ensure you save your output encoded by `UTF-8` and not `UTF-8 with BOM`.
 
 An example sample sheet is given [here](./assets/samplesheet.txt).
@@ -83,9 +85,12 @@ With the `raw_data` folder and `samplesheet.txt` both in the same directory, we 
 
 You will need a very high limit for open files &ndash; BCL Convert will attempt to set this limit to 65,535. However, by default, the limit on the M3 MASSIVE cluster is only 1,024 and cannot be increased by users themselves.
 
-You can request additional open file limit from the M3 MASSIVE help desk, and can set the file limit accordingly:
+You can request additional open file limit from the M3 MASSIVE help desk. For now the only node with increased file limit is `m3k010` on the genomics partition. You can start an interactive bash session and increase the open file limit as follows:
 
 ```bash
+# Begin a new interactive bash session on the designated node
+srun --pty --partition=genomics --qos=genomics --nodelist=m3k010 --mem=320GB --ntasks=1 --cpus-per-task=48 bash -i
+
 # Increase the open file limit to 65,535
 ulimit -n 65535
 ```
