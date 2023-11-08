@@ -39,7 +39,7 @@ The document should be in the following format, where `index` is the `i7 adapter
 
 If you make this on a Windows system, ensure you save your output encoded by `UTF-8` and not `UTF-8 with BOM`.
 
-An example sample sheet is given [here](./assets/samplesheet.txt)
+An example sample sheet is given [here](./assets/samplesheet.txt).
 
 ```bash
 [Header]
