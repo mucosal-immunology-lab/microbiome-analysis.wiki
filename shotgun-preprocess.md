@@ -10,6 +10,7 @@ Here we discuss how to process the raw sequencing reads directly from the Illumi
   - [BCL Convert](#bcl-convert)
     - [Install](#install)
     - [Run](#run)
+    - [Merge lanes](#merge-lanes)
 
 ## What you should have "out of the box"
 
@@ -104,3 +105,25 @@ bcl-convert \
 ```
 
 This will create a new output folder called `fastq_files` that contains your demultiplexed samples.
+
+### Merge lanes
+
+If you ran your samples without lane splitting, then you can merge the two lanes together using the following code, saved in the main project folder as `merge_lanes.sh`, and run using the command: `bash merge_lanes.sh`.
+
+```bash
+#!/bin/bash
+
+# Merge lanes 1 and 2
+cd fastq_files
+for f in *.fastq.gz
+  do
+  Basename=${f%_L00*}
+  ## merge R1
+  ls ${Basename}_L00*_R1_001.fastq.gz | xargs cat > ${Basename}_R1.fastq.gz
+  ## merge R2
+  ls ${Basename}_L00*_R2_001.fastq.gz | xargs cat > ${Basename}_R2.fastq.gz
+  done
+
+# Remove individual files to make space
+rm -rf *L00*
+```
