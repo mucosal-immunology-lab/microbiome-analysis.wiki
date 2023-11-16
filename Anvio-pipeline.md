@@ -75,6 +75,10 @@ conda activate anvio-7.1
 
 ## Perform Sunbeam pipeline assembly and coassembly steps
 
+If your files are too large, or you have too many samples, you may find that you can't run the coassemly step on the genomics partition. You will know this is the case if the job appears to stall after a long time &ndash; the job has actually stalled due to the job being killed at the time limit of 4 hours. 
+
+If this is the case, simply remove the `--partition` and `--qos` flags, and then increase the time limit.
+
 ```bash
 # Assembly with Megahit - assembles reads to produce longer contiguous sequences
 sunbeam run --configfile sunbeam_config.yml --cluster "sbatch --job-name=sunbeam_all_assembly --account=of33 --time=04:00:00 --mem-per-cpu=8G --ntasks=1 --cpus-per-task=20 --partition=genomics --qos=genomics" -j 8 -w 60 -p all_assembly --max-jobs-per-second 1 --keep-going
