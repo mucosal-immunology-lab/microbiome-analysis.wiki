@@ -478,6 +478,13 @@ anvi-get-sequences-for-gene-calls -c contigs-clean.db --get-aa-sequences -o amin
 sed -i 's/>/>genecall_/' amino-acid-sequences-gk.fa
 ```
 
+The GhostKOALA tool will only accept files up to a maximum size of 300MB and 500,000 sequences. If your files are larger than this, you will need to separate them.
+One way to do this is using the `csplit` bash command. In the example below, if we have a file with about 600,000 gene calls, we could split the file in half using a REGEX pattern that will split the file at gene call 300,000:
+
+```bash
+csplit amino-acid-sequences-gk.fa /'>genecall_300000'/
+```
+
 Now, submit the `amino-acid-sequences-gk.fa` file to the [GhostKOALA webserver](http://www.kegg.jp/ghostkoala/). Click the 'Choose File' button beneath the section that says 'Upload query amino acid sequences in FASTA format'. 
 
 You will then be asked to provide an email address. You will receive an email and have to click a provided link to actually submit your job.
