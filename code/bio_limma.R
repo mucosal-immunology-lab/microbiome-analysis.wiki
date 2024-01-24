@@ -1,5 +1,5 @@
 ############################################################################################
-# Copyright (c) 2023 - Mucosal Immunology Lab, Monash University, Melbourne, Australia     #
+# Copyright (c) 2024 - Mucosal Immunology Lab, Monash University, Melbourne, Australia     #
 # Author: Matthew Macowan                                                                  #
 # This script is provided under the MIT licence (see LICENSE.txt for details)              #
 ############################################################################################
@@ -8,13 +8,13 @@ bio_limma <- function(input_data, metadata_var = NULL, metadata_condition = NULL
                       model_matrix = NULL, model_formula_as_string = NULL, use_contrast_matrix = TRUE, 
                       coefficients = NULL, DGEList_slot = 'counts', factor_reorder_list = NULL, 
                       continuous_modifier_list = NULL, contrast_matrix = NULL, adjust_method = 'BH', 
-                      rownames = NULL, tax_id_col = NULL, adj_pval_threshold = 0.05, logFC_threshold = 1, 
-                      legend_metadata_string = NULL, volc_plot_title = NULL, volc_plot_subtitle = NULL,
-                      use_groups_as_subtitle = FALSE, volc_plot_xlab = NULL, volc_plot_ylab = NULL, 
-                      remove_low_variance_taxa = FALSE, plot_output_folder = NULL, plot_file_prefix = NULL, 
-                      redo_boxplot_stats = FALSE, max_feature_plot_pages = NULL, use_voom = FALSE,
-                      force_feature_table_variable = NULL, feature_plot_dot_colours = NULL,
-                      feature_plot_beeswarm_cex = 1) {
+                      rownames = NULL, tax_id_col = NULL, override_tax_id_check = FALSE, 
+                      adj_pval_threshold = 0.05, logFC_threshold = 1, legend_metadata_string = NULL, 
+                      volc_plot_title = NULL, volc_plot_subtitle = NULL, use_groups_as_subtitle = FALSE, 
+                      volc_plot_xlab = NULL, volc_plot_ylab = NULL, remove_low_variance_taxa = FALSE, 
+                      plot_output_folder = NULL, plot_file_prefix = NULL, redo_boxplot_stats = FALSE, 
+                      max_feature_plot_pages = NULL, use_voom = FALSE, force_feature_table_variable = NULL, 
+                      feature_plot_dot_colours = NULL, feature_plot_beeswarm_cex = 1, theme_pubr = FALSE) {
   # Load required packages
   pkgs <- c('BiocGenerics', 'base', 'ggtree', 'ggplot2', 'IRanges', 'Matrix', 'S4Vectors', 'biomformat', 'plotly', 
             'dplyr', 'rstatix', 'ggpubr', 'stats', 'phyloseq', 'SummarizedExperiment', 'ggpmisc', 'ggrepel', 'ggsci', 
@@ -96,16 +96,18 @@ bio_limma <- function(input_data, metadata_var = NULL, metadata_condition = NULL
     input_tax_table_not_na <- names(which(colSums(data.frame(is.na(input_tax_table))) < nrow(input_tax_table)))
     max_input_tax_level <- input_tax_table_not_na[length(input_tax_table_not_na)]
     
-    if (!is.null(tax_id_col)) {
-      if (tax_id_col != max_input_tax_level) {
-        stop('The tax ID column you have provided does not match the name of the tax_table column
+    if (!override_tax_id_check) {
+      if (!is.null(tax_id_col)) {
+        if (tax_id_col != max_input_tax_level) {
+          stop('The tax ID column you have provided does not match the name of the tax_table column
            with the deepest taxonomic classification for which non-NA values exist.
            Either let the function choose the tax_id_col for you, or if you want to test at a
            different taxonomic level, please use the phyloseq::tax_glom function to agglomerate
            your data.')
+        }
+      } else if (is.null(tax_id_col)) {
+        tax_id_col <- max_input_tax_level
       }
-    } else if (is.null(tax_id_col)) {
-      tax_id_col <- max_input_tax_level
     }
     
     # Prune unknown taxa
@@ -257,9 +259,10 @@ bio_limma <- function(input_data, metadata_var = NULL, metadata_condition = NULL
   
   # Attempt to determine which columns are being referenced by the formula
   if (!is.null(model_formula_as_string)) {
-    split_formula <- unlist(str_split(model_formula_as_string, pattern = '[+\\d~ ]* '))
+    split_formula <- unlist(str_split(model_formula_as_string, pattern = '[+~ ]* '))
     split_formula <- split_formula[!split_formula == ''] # Remove any empty character vector remnants
     split_formula <- c(split_formula, feature_plot_dot_colours) # Make sure the column for dot colours is retained
+    split_formula <- unique(split_formula)
     if (length(split_formula) > 1) {
       test_df <- test_df[, split_formula] # Subset the identified columns from the test data.frame
     } else if (length(split_formula == 1)) {
@@ -385,7 +388,8 @@ bio_limma <- function(input_data, metadata_var = NULL, metadata_condition = NULL
     for (coef in 1:dim(fit2$contrasts)[2]) {
       coef_name <- colnames(fit2$contrasts)[coef]
       if (!use_contrast_matrix) {
-        fct_name <- as.character(str_extract_all(colnames(fit2$contrasts)[coef], colnames(test_df))[1])
+        fct_name <- str_extract_all(colnames(fit2$contrasts)[coef], colnames(test_df))
+        fct_name <- as.character(fct_name[lapply(fct_name, length) > 0])
         comp_name <- paste0(str_to_sentence(fct_name),  
                             ': ',
                             str_remove(colnames(fit2$contrasts)[coef], fct_name), 
@@ -485,7 +489,7 @@ bio_limma <- function(input_data, metadata_var = NULL, metadata_condition = NULL
         scale_color_manual(values = c('Decreased' = 'blue', 'Increased' = 'red', 'NS' = 'grey70'), name = plot_color_labels[i]) +
         geom_text_repel(data = topTable[[i]][topTable[[i]]$adj.P.Val < adj_pval_threshold, ],
                         label = rownames(topTable[[i]][topTable[[i]]$adj.P.Val < adj_pval_threshold, ]),
-                        size = 2) +
+                        size = 2, max.overlaps = 20) +
         labs(title = plot_title,
              subtitle = plot_subtitle[i],
              x = plot_xlab,
@@ -493,6 +497,7 @@ bio_limma <- function(input_data, metadata_var = NULL, metadata_condition = NULL
       
       # Add plot to list
       var_name <- names(topTable[i])
+      if(theme_pubr){plot <- plot + theme_pubr(base_size = 8, legend = 'right')}
       plots[[var_name]] <- plot
     }
     
@@ -516,7 +521,7 @@ bio_limma <- function(input_data, metadata_var = NULL, metadata_condition = NULL
         mutate(feature = rownames(topTable[[i]])) %>%
         arrange(desc(logFC)) %>%
         dplyr::filter(logFC > 0) %>%
-        slice_head(n = 20) %>%
+        slice_head(n = 25) %>%
         arrange(logFC) %>%
         mutate(suffix = ifelse(str_length(feature) > 50, '...', '')) %>%
         mutate(feature = factor(make.unique(paste0(substr(feature, 1, 50), suffix)), 
@@ -528,7 +533,7 @@ bio_limma <- function(input_data, metadata_var = NULL, metadata_condition = NULL
         mutate(feature = rownames(topTable[[i]])) %>%
         arrange(logFC) %>%
         dplyr::filter(logFC < 0) %>%
-        slice_head(n = 20) %>%
+        slice_head(n = 25) %>%
         arrange(logFC) %>%
         mutate(suffix = ifelse(str_length(feature) > 50, '...', '')) %>%
         mutate(feature = factor(make.unique(paste0(substr(feature, 1, 50), suffix)), 
@@ -548,6 +553,7 @@ bio_limma <- function(input_data, metadata_var = NULL, metadata_condition = NULL
       
       # Add plot to list
       var_name <- names(topTable[i])
+      if(theme_pubr){plot <- plot + theme_pubr(base_size = 8, legend = 'right')}
       plots[[var_name]] <- plot
     }
     
@@ -589,7 +595,7 @@ bio_limma <- function(input_data, metadata_var = NULL, metadata_condition = NULL
     featureplots_list <- list()
     
     # Loop through the items in the test formula
-    for (i in names(topTable)) {
+    for(i in names(topTable)) {
       # Retrieve the topTable data
       tt <- topTable[[i]]
       
@@ -676,17 +682,31 @@ bio_limma <- function(input_data, metadata_var = NULL, metadata_condition = NULL
             }
             
             # Generate the plot
-            p <- ggplot(bio_sig, aes_string(x = k, y = as.name(fx))) +
-              geom_smooth(method = 'lm', formula = y ~ x,se = FALSE, color = direction) +
-              stat_poly_eq(method = 'lm', formula = y ~ x, size = 3) +
-              geom_point() +
-              guides(color = 'none') +
-              labs(title = fx,
-                   subtitle = p_subtitle,
-                   x = str_to_sentence(k),
-                   y = box_ylab) +
-              theme(text = element_text(size = 8))
-            
+            if (is.null(feature_plot_dot_colours)) {
+              p <- ggplot(bio_sig, aes(x = .data[[k]], y = .data[[fx]])) +
+                geom_smooth(method = 'lm', formula = y ~ x,se = FALSE, color = direction) +
+                stat_poly_eq(method = 'lm', formula = y ~ x, size = 3) +
+                geom_point() +
+                guides(color = 'none') +
+                labs(title = fx,
+                     subtitle = p_subtitle,
+                     x = str_to_sentence(k),
+                     y = box_ylab) +
+                theme(text = element_text(size = 8))
+            } else {
+              p <- ggplot(bio_sig, aes(x = .data[[k]], y = .data[[fx]])) +
+                geom_smooth(method = 'lm', formula = y ~ x, se = FALSE, color = direction) +
+                stat_poly_eq(method = 'lm', formula = y ~ x, size = 3) +
+                geom_point(aes(fill = .data[[feature_plot_dot_colours]]), shape = 21) +
+                scale_fill_jama(name = 'BT group') +
+                guides(color = 'none') +
+                labs(title = fx,
+                     subtitle = p_subtitle,
+                     x = str_to_sentence(k),
+                     y = box_ylab) +
+                theme(text = element_text(size = 8))
+            }
+            if(theme_pubr){p <- p + theme_pubr(base_size = 8, legend = 'right')}
             p_list[[fx]] <- p
           }
           
@@ -749,6 +769,7 @@ bio_limma <- function(input_data, metadata_var = NULL, metadata_condition = NULL
                 coord_cartesian(ylim = c(NA, p_ymax + (p_ydist / 10))) + 
                 theme(text = element_text(size = 8))
             }
+            if(theme_pubr){p <- p + theme_pubr(base_size = 8, legend = 'right')}
             p_list[[fx]] <- p
           }
         }

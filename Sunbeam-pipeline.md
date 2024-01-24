@@ -20,7 +20,9 @@ This pipeline is based on Sunbeam, MetaLAFFA, and Anvi'o pipelines, which provid
     - [Creation a new metalaffa project folder](#creation-a-new-metalaffa-project-folder)
     - [Change configuration files to run MetaLAFFA on the cluster](#change-configuration-files-to-run-metalaffa-on-the-cluster)
     - [Running MetaLAFFA](#running-metalaffa)
-  - [3) Anvi'o: Assembly-based metagenomic and pangenomic profiling](#3-anvio-assembly-based-metagenomic-and-pangenomic-profiling)
+  - [3) HUMAnN: Functional profiling](#3-humann-functional-profiling)
+    - [Installation](#installation-1)
+  - [4) Anvi'o: Assembly-based metagenomic and pangenomic profiling](#4-anvio-assembly-based-metagenomic-and-pangenomic-profiling)
   - [Citation](#citation)
   - [Rights](#rights)
 
@@ -197,7 +199,21 @@ You are now finally ready to use MetaLAFFA. Don't forget the `--use-cluster` fla
 ./MetaLAFFA.py --use-cluster
 ```
 
-## 3) Anvi'o: Assembly-based metagenomic and pangenomic profiling
+## 3) HUMAnN: Functional profiling
+
+[HUMAnN](https://huttenhower.sph.harvard.edu/humann/) is a method for efficiently and accurately profiling the abundance of microbial metabolic pathways and other molecular functions from metagenomic or metatranscriptomic sequencing data. It is provided as part of the BioBakery3 suite of tools by the Huttenhower Lab.
+
+To make the process as user-friendly as possible for running in a cluster environment, we will utilise the tool in a Snakemake context. The original Snakemake code was provided as a tool called **metannotate** by the Sycuro Lab [here](https://github.com/SycuroLab/metannotate), and has been adapted to correct some issues that arose likely due to changes in package versions etc.
+
+### Installation
+
+We will start by creating a new conda environment (using mamba to speed up environment versioning calculations).
+
+```bash
+mamba create -n humann -c bioconda -c conda-forge python=3.7 snakemake
+```
+
+## 4) Anvi'o: Assembly-based metagenomic and pangenomic profiling
 
 This section is too long to be contained within this document, so head to the [Anvi'o pipeline page](Anvio-pipeline) to continue!
 
