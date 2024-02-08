@@ -132,7 +132,7 @@ bash 02_humann.sh
 
 There is a known bug ([pull request #1708](https://github.com/snakemake/snakemake/pull/1708)) in Snakemake (at least in the version used here), where if the `conda` environment provided to `conda.py` is a URL path, `self.is_named` will be true, resulting in an error.
 
-To fix, navigate to the `conda.py` file. First, locate where your conda/miniconda/mamba environments are stored. From there, it should be located here:
+To fix, navigate to the `conda.py` file. First, locate where your conda/miniconda/mamba environments are stored (i.e. the `env` location you provided in the `config.yaml` file). From there, it should be located here:
 
 * `humann/lib/python3.7/site-packages/snakemake/deployment/conda.py`
 
