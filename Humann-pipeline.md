@@ -27,7 +27,7 @@ HUMAnN is a pipeline for efficiently and accurately profiling the presence/absen
 
 <div align="center">
 <p>
-    <a href="https://github.com/biobakery/humann">
+    <a href="https://github.com/biobakery/humann" target="_blank">
         <img src="./assets/HUMANN3.png">
     </a>
 </p>
