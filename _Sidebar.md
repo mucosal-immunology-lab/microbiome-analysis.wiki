@@ -1,5 +1,6 @@
 * [Home](./Home)
 * [Sunbeam pipeline (shotgun only)](./Sunbeam-pipeline)
+* [HUMAnN pipeline (shotgun only)](./Humann-pipeline)
 * [Anvi'o pipeline (shotgun only)](./Anvio-pipeline)
 * [Data preprocessing](./Data-Preprocessing)
 * [Diversity and composition](./Diversity-and-composition)
