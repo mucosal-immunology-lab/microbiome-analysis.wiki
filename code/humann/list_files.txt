@@ -1,10 +1,6 @@
-Abx5_old
-H2O2_young
-Abx9_d21
-H2O5_d34
-H2O9_d28
-Abx8_d40
-Abx2_d28
-H2O4_old
-Abx4_d28
-Abx4_d40
+placebo_A
+placebo_B
+placebo_C
+treatment_A
+treatment_B
+treatment_C
