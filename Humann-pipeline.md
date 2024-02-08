@@ -25,7 +25,11 @@ To make the process as user-friendly as possible for running in a cluster enviro
 
 HUMAnN is a pipeline for efficiently and accurately profiling the presence/absence and abundance of microbial pathways in a community from metagenomic or metatranscriptomic sequencing data (typically millions of short DNA/RNA reads). This process, referred to as functional profiling, aims to describe the metabolic potential of a microbial community and its members. More generally, functional profiling answers the question "What are the microbes in my community-of-interest doing (or capable of doing)?"
 
+<div align="center">
+<img src="./assets/HUMANN3.png">
+
 For more details, you can visit the [HUMAnN GitHub page](https://github.com/biobakery/humann) or the [HUMAnN 3.0 tutorial](https://github.com/biobakery/biobakery/wiki/humann3).
+</div>
 
 ## Installation :hammer::construction_worker:
 
