@@ -43,10 +43,12 @@ Sunbeam is a pipeline written in snakemake that simplifies and automates many of
 module load git
 
 # Clone sunbeam
-git clone -b stable https://github.com/sunbeam-labs/sunbeam sunbeam-stable
+git clone -b stable https://github.com/sunbeam-labs/sunbeam sunbeam
+#OR
+git clone --branch v4.0.0 https://github.com/sunbeam-labs/sunbeam.git
 
 # Change permissions (if not, creates issues with cluster)
-cd sunbeam-stable
+cd sunbeam
 chmod u+w .git/objects/pack/*
 
 # Install sunbeam
