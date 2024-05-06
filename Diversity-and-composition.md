@@ -112,7 +112,7 @@ We can also loop through all the available diversity metrics and produce a combi
 ```r
 # Plot the diversity metrics
 diversity_plots <- list()
-for (i in c('Shannon', 'Chao1', 'Simpson', 'Hill_phylo', 'Hill_taxa')) {
+for (i in c('Chao1', 'Shannon', 'Simpson', 'Hill_Shannon_phylo', 'Hill_Shannon_taxa')) {
   p <- ggplot(bact_df_samples, aes(x = group, y = .data[[i]])) +
     geom_violin(aes(y = .data[[i]], fill = group), scale = 'area', trim = FALSE) +
     geom_boxplot(aes(y = .data[[i]], fill = group), width = 0.2) +

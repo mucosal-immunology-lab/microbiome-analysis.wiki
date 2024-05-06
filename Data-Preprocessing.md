@@ -283,11 +283,11 @@ We can add diversity index information at this time, so it will be incorporated 
 The `rotate_df()` function can be found in the code section [here](code/rotate_df.R)
 
 ```r
-# Estimate Shannon index and retrieve the number of ASVs (observed) for bacteria
-sample_data(bact_data_filtered)$Shannon <- estimate_richness(bact_data_filtered, split = TRUE, measures = c('Shannon'))$Shannon
-
 # Estimate Chao1 index (richness)
 sample_data(bact_data_filtered)$Chao1 <- estimate_richness(bact_data_filtered, split = TRUE, measures = c('Chao1'))$Chao1
+
+# Estimate Shannon index and retrieve the number of ASVs (observed) for bacteria
+sample_data(bact_data_filtered)$Shannon <- estimate_richness(bact_data_filtered, split = TRUE, measures = c('Shannon'))$Shannon
 
 # Estimate Simpson index
 sample_data(bact_data_filtered)$Simpson <- estimate_richness(bact_data_filtered, split = TRUE, measures = c('Simpson'))$Simpson
@@ -348,10 +348,10 @@ sample_data(bact_data_bc)$Simpson <- estimate_richness(bact_data_bc, split = TRU
 
 # Estimate Hill diversity with a phylogenetic tree
 library(hillR)
-sample_data(bact_data_bc)$Hill_phylo <- hill_phylo(comm = data.frame(otu_table(bact_data_bc)) %>% rotate_df(), tree = bact_data_bc@phy_tree, q = 0)
+sample_data(bact_data_bc)$Hill_Shannon_phylo <- hill_phylo(comm = data.frame(otu_table(bact_data_bc)) %>% rotate_df(), tree = bact_data_bc@phy_tree, q = 1)
 
 # Or Hill diversity without a phylogenetic tree
-sample_data(bact_data_bc)$Hill_taxa <- hill_taxa(comm = data.frame(otu_table(bact_data_bc)) %>% rotate_df(), q = 0)
+sample_data(bact_data_bc)$Hill_Shannon_taxa <- hill_taxa(comm = data.frame(otu_table(bact_data_bc)) %>% rotate_df(), q = 1)
 
 # Save phyloseq
 saveRDS(bact_data_bc, here('output', 'bact_data_bc.rds'))
