@@ -107,13 +107,15 @@ sunbeam run --configfile sunbeam_config.yml --cluster "sbatch --job-name=sunbeam
 ### Getting host versus non-host read counts
 
 The total number of reads and the non-mapping number of reads can be retrieved using this wrapper script.
+Double check the output is correct &ndash; you may need to change the columns (e.g. `-f3` and `-f4`).
+You can view one of the files in the qc log output folder.
 
 ```bash
 #!/bin/bash
 for f in sunbeam_output/qc/log/decontam/*_1.txt; 
 	do Basename=${f%_1*}; Sample=${Basename#*/*/*/*/*}; 
-	Host=$(cut -f3 ${f} | tail -1); 
-	Microbial=$(cut -f4 ${f} | tail -1); 
+	Host=$(cut -f2 ${f} | tail -1); 
+	Microbial=$(cut -f3 ${f} | tail -1); 
 	echo $Sample$'\t'$Host$'\t'$Microbial; 
 	done > sunbeam_output/qc/host_vs_microbial_counts.tsv
 ```
