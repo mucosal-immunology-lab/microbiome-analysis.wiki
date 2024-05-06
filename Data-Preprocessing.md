@@ -280,12 +280,6 @@ saveRDS(bact_data_filtered, here::here('output', 'bact_data_filtered.rds'))
 
 We can add diversity index information at this time, so it will be incorporated into any normalised datasets. The Shannon, Chao1, and Simpson indices are all provided as part of the `phyloseq` package. For the Hill diversity index, you will need to install the `hillR` package.
 
-Alpha diversity measures and an introduction to Hill diversity indices are summarised nicely in the article "[A conceptual guide to measuring species diversity](https://doi.org/10.1111/oik.07202)".
-
-* **Chao1** diversity is a measure of richness, and even the best asymptotic richness estimators (such as Chao1) cannot reliably predict the true community diversity. The problem lies in that richness measurements are strongly influenced by the rarest species, which are precisely the species that we know least about. Another way to put this is that richness has a high uncertainty.
-* The "traditional" diversity indices that explicitly include relative abundance, such as the **Shannon** and **Simpson** indices, are more robust than richness to the sampling problems that affect richness. However, these measures have their own units and do not scale intuitively (or even similarly) with species gain and loss.
-* **Hill–Shannon** diversity lies between richness and Hill–Simpson diversity, and may be the ‘just right' measure in many applications (Kempton 1979). The geometric mean affords leverage to extreme values according to their proportional, not absolute, difference from the mean. Thus, it can respond strongly to both very high and to very low rarity values. Another argument in favor of Hill–Shannon is that many species abundance distributions are approximately log-normal (Williamson and Gaston 2005, McGill et al. 2007), and thus their central tendency might be well described by the geometric mean.
-
 The `rotate_df()` function can be found in the code section [here](code/rotate_df.R)
 
 ```r
