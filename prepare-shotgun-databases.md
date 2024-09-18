@@ -40,7 +40,7 @@ The image below provides a quick look at the CHM13 genome vs. GRCh38, but good n
 <img src="./assets/t2t_genome.jpg" width=80%>
 </div>
 
-To prepare a combine FASTA file from these two genomes, save the following code to a bash script called `prepare_human_genome.sh` and start it running.
+To prepare a combined FASTA file from these two genomes, save the following code to a bash script called `prepare_human_genome.sh` and start it running.
 
 ```bash
 #!/bin/bash
@@ -74,6 +74,8 @@ Kraken2 will be used to assign taxonomy &ndash; we will go in-depth here and inc
 As such, we will include human, mouse, and rat libraries into the kraken2 database. Even if you think you will just use human-derived samples, there's no harm in including the mouse and rat libraries just in case.
 
 Prepare and run the following script, `prepare_kraken2db.sh`, to generate your database. Ensure you alter the `KRAKEN2_DIR` and `KRAKEN2_DB` variables to whatever you require.
+
+This process will take quite a long time (hence a long wall-time is recommended for the interactive `smux` session).
 
 ```bash
 #!/bin/bash
