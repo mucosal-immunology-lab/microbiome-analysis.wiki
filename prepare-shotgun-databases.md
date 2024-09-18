@@ -83,7 +83,7 @@ This process will take quite a long time (hence a long wall-time is recommended 
 # Set the directory for Kraken2 installation and database
 KRAKEN2_DIR="/home/mmacowan/mf33/Databases/shotgun/kraken2"
 KRAKEN2_DB="/home/mmacowan/mf33/Databases/shotgun/kraken2_database"
-KRAKEN2_BUILD="$KRAKEN2_DIR/scripts/kraken2-build"  # Correct path to kraken2-build in the scripts folder
+KRAKEN2_BUILD="$KRAKEN2_DIR/scripts/kraken2-build"
 
 # Step 1: Install Kraken2
 echo "Cloning the Kraken2 repository into $KRAKEN2_DIR..."
