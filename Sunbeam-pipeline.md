@@ -75,11 +75,11 @@ cat sunbeam-stable/extensions/sbx_kraken2/config.yml >> /path/to/my_project/sunb
 
 ### Databases
 
-1) Host genome(s) for decontamination
-2) Kraken databases for taxonomy
-3) Bracken databases (related to kraken2)
+1. Host genome(s) for decontamination
+2. Kraken databases for taxonomy
+3. Bracken databases (related to kraken2)
 
-All these databases are *available on the cluster* at `~/of33/Databases/shotgun`. Don't re-build your own unless absolutely necessary. If necessary, follow the instructions provided [here](https://github.com/respiratory-immunology-lab/microbiome-shotgun/tree/master/databases).
+All these databases may be *available on the cluster* &ndash; double check to see if they exist first. Don't re-build your own unless absolutely necessary. If necessary, follow the instructions provided [here](./prepare-shotgun-databases).
 
 ### Initialise your sunbeam project
 
