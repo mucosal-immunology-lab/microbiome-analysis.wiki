@@ -1,13 +1,13 @@
 # Building shotgun databases
 
 - [Building shotgun databases](#building-shotgun-databases)
-  - [Overview](#overview)
-  - [Host genome(s)](#host-genomes)
-    - [Human](#human)
-  - [Kraken2](#kraken2)
-  - [Bracken](#bracken)
+  - [Overview :book:](#overview-book)
+  - [Host genome(s) :dna:](#host-genomes-dna)
+    - [Human :man::woman:](#human-manwoman)
+  - [Kraken2 :octopus:](#kraken2-octopus)
+  - [Bracken :herb:](#bracken-herb)
 
-## Overview
+## Overview :book:
 
 Double check first to see whether the shotgun databases you require have already been prepared on the cluster before running the steps below.
 
@@ -24,11 +24,11 @@ The recommended `smux` parameters for database preparation are:
 smux n --time=7-00:00:00 --mem=32GB --cpuspertask=2 --ntasks=1 -J Build-Databases
 ```
 
-## Host genome(s)
+## Host genome(s) :dna:
 
 We require the host genomes to remove host reads before metagenomics analysis. Of note, these need to be located in a separate folder, be decompressed, and be of file type `.fasta`.
 
-### Human
+### Human :man::woman:
 
 For shotgun metagenomics data of human-derived samples, we will combine 2 genomes together to ensure maximum removal of human genetic material.
 
@@ -48,7 +48,7 @@ To prepare a combined FASTA file from these two genomes, run the [`prepare_human
 bash prepare_human_genome.sh
 ```
 
-## Kraken2
+## Kraken2 :octopus:
 
 Kraken2 will be used to assign taxonomy &ndash; we will go in-depth here and include archaeal, fungal, and viral reference libraries too. Another thing pointed out by Gihawi *et al.* in their [2023 paper](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10653788/) was the importance of including host genomes in the kraken2 database. The rationale behind this is that even if some host genetic material remains in the data at the time of taxonomic assignment, it should be caught and assigned to the host instead of incorrectly annotated as a bacterial read.
 
@@ -63,7 +63,7 @@ This process will take quite a long time (hence a long wall-time is recommended 
 bash prepare_kraken2db.sh
 ```
 
-## Bracken
+## Bracken :herb:
 
 Bracken is used to correct species abundances. Prepare and run the following script, [`prepare_brackendb.sh`](./code/databases/prepare_brackendb.sh), ensuring you have set the directory variables to the right values.
 
