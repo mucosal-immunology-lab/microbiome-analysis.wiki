@@ -1,6 +1,6 @@
-# Building shotgun databases
+# Preparing shotgun databases
 
-- [Building shotgun databases](#building-shotgun-databases)
+- [Preparing shotgun databases](#preparing-shotgun-databases)
   - [Overview :book:](#overview-book)
   - [Host genome(s) :dna:](#host-genomes-dna)
     - [Human :man::woman:](#human-manwoman)
