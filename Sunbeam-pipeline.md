@@ -28,7 +28,7 @@ This pipeline is based on Sunbeam, MetaLAFFA, and Anvi'o pipelines, which provid
 
 ## Working on the cluster
 
-Click [here](./code/Cluster-usage) for more information about how to work on the cluster and download data directly from basespace.
+Click [here](./Cluster-usage) for more information about how to work on the cluster and download data directly from basespace.
 
 If you need to pre-process output directly from the NovaSeq, please see [here](./shotgun-preprocess) for the process.
 
