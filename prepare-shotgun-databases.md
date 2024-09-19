@@ -15,7 +15,7 @@ You require the following databases (at a minimum) to run the Sunbeam pipeline a
 
 1. Host genome(s) for decontamination
 2. Kraken databases for taxonomy
-3. Bracken databases (related to kraken2)
+3. Bracken databases (related to kraken2 &ndash; for abundance correction)
 
 The recommended `smux` parameters for database preparation are:
 
