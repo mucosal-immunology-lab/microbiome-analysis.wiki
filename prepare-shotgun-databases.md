@@ -40,32 +40,8 @@ The image below provides a quick look at the CHM13 genome vs. GRCh38, but good n
 <img src="./assets/t2t_genome.jpg" width=80%>
 </div>
 
-To prepare a combined FASTA file from these two genomes, save the following code to a bash script called `prepare_human_genome.sh` and start it running.
+To prepare a combined FASTA file from these two genomes, run the [`prepare_human_genome.sh`](./code/databases/prepare_human_genome.sh) script. Make sure you set the desired location for the database to be located.
 
-```bash
-#!/bin/bash
-
-# Define the output folder
-HUMANGENOME_DIR="/home/mmacowan/mf33/Databases/shotgun/human"
-mkdir -p $HUMANGENOME_DIR
-cd $HUMANGENOME_DIR
-
-# STEP 1: Install the CHM13 human genome
-echo "Downloading the CHM13 human genome..."
-wget -c https://s3-us-west-2.amazonaws.com/human-pangenomics/T2T/CHM13/assemblies/analysis_set/chm13v2.0.fa.gz
-gzip -d chm13v2.0.fa.gz
-
-# STEP 2: Install the 1000 Genomes human genome
-echo "Downloading the 1000 Genomes human genome..."
-wget -c http://ftp.1000genomes.ebi.ac.uk/vol1/ftp/technical/reference/GRCh38_reference_genome/GRCh38_full_analysis_set_plus_decoy_hla.fa
-
-# STEP 3: Concatenate the two files and clean up
-echo "Combining the two genomes into a single FASTA file..."
-cat chm13v2.0.fa GRCh38_full_analysis_set_plus_decoy_hla.fa > chm13v2.0_GRCh38_full_plus_decoy.fasta
-rm -rf chm13v2.0.fa GRCh38_full_analysis_set_plus_decoy.hla.fa
-echo "Finished preparing the human genome."
-cd ..
-```
 
 ## Kraken2
 
@@ -73,84 +49,10 @@ Kraken2 will be used to assign taxonomy &ndash; we will go in-depth here and inc
 
 As such, we will include human, mouse, and rat libraries into the kraken2 database. Even if you think you will just use human-derived samples, there's no harm in including the mouse and rat libraries just in case.
 
-Prepare and run the following script, `prepare_kraken2db.sh`, to generate your database. Ensure you alter the `KRAKEN2_DIR` and `KRAKEN2_DB` variables to whatever you require.
+Prepare and run the following script, [`prepare_kraken2db.sh`](./code/databases/prepare_kraken2db.sh), to generate your database. Ensure you alter the `KRAKEN2_DIR` and `KRAKEN2_DB` variables to whatever you require.
 
 This process will take quite a long time (hence a long wall-time is recommended for the interactive `smux` session).
 
-```bash
-#!/bin/bash
-
-# Set the directory for Kraken2 installation and database
-KRAKEN2_DIR="/home/mmacowan/mf33/Databases/shotgun/kraken2"
-KRAKEN2_DB="/home/mmacowan/mf33/Databases/shotgun/kraken2_database"
-KRAKEN2_BUILD="$KRAKEN2_DIR/scripts/kraken2-build"
-
-# Step 1: Install Kraken2
-echo "Cloning the Kraken2 repository into $KRAKEN2_DIR..."
-git clone https://github.com/DerrickWood/kraken2 "$KRAKEN2_DIR"
-cd "$KRAKEN2_DIR"
-echo "Installing Kraken2..."
-bash install_kraken2.sh
-
-# Verify the installation and correct path to kraken2-build
-if [ ! -f "$KRAKEN2_BUILD" ]; then
-    echo "Error: kraken2-build not found at $KRAKEN2_BUILD."
-    echo "Please check the installation path and ensure Kraken2 is installed correctly."
-    exit 1
-fi
-
-# Step 2: Create a new database and download the taxonomy
-echo "Creating Kraken2 database at $KRAKEN2_DB and downloading taxonomy..."
-"$KRAKEN2_BUILD" --download-taxonomy --db "$KRAKEN2_DB"
-
-# Step 3: Load the BLAST module (necessary for low-complexity sequence masking)
-echo "Loading BLAST module..."
-module load blast
-
-# Step 4: Download standard reference libraries
-echo "Downloading reference libraries: archaea, bacteria, fungi, viral..."
-"$KRAKEN2_BUILD" --download-library archaea --db "$KRAKEN2_DB"
-"$KRAKEN2_BUILD" --download-library bacteria --db "$KRAKEN2_DB"
-"$KRAKEN2_BUILD" --download-library fungi --db "$KRAKEN2_DB"
-"$KRAKEN2_BUILD" --download-library viral --db "$KRAKEN2_DB"
-
-# Step 5: Download the human genome for host read removal
-echo "Downloading the human genome reference..."
-"$KRAKEN2_BUILD" --download-library human --db "$KRAKEN2_DB"
-
-# Step 6: Download mouse and rat genomes for future taxonomy assignment
-echo "Downloading mouse genome reference..."
-"$KRAKEN2_BUILD" --download-library mouse --db "$KRAKEN2_DB"
-
-echo "Downloading rat genome reference..."
-"$KRAKEN2_BUILD" --download-library rat --db "$KRAKEN2_DB"
-
-# Step 7: Build the Kraken2 database
-echo "Building the Kraken2 database. This may take some time..."
-"$KRAKEN2_BUILD" --build --db "$KRAKEN2_DB"
-
-# Step 8: Clean up intermediate files (optional but recommended)
-echo "Cleaning up intermediate files..."
-"$KRAKEN2_BUILD" --clean --db "$KRAKEN2_DB"
-
-echo "Kraken2 database build completed successfully."
-```
-
 ## Bracken
 
-Bracken is used to correct species abundances. Prepare and run the following script, `prepare_brackendb.sh`, ensuring you have set the directory variables to the right values.
-
-```bash
-# Set the directories for Bracken installation and database
-BRACKEN_DIR="/home/mmacowan/mf33/Databases/shotgun/bracken"
-BRACKEN_DB="/home/mmacowan/mf33/Databases/shotgun/bracken_database"
-KRAKEN2_DIR="/home/mmacowan/mf33/Databases/shotgun/kraken2"
-
-# Install braken
-git clone https://github.com/jenniferlu717/Bracken "$BRACKEN_DIR"
-cd "$BRACKEN_DIR"
-bash install_bracken.sh
-
-# Build the database
-bracken-build -d "$BRACKEN_DB" -t 2 -x "$KRAKEN2_DIR"
-```
+Bracken is used to correct species abundances. Prepare and run the following script, [`prepare_brackendb.sh`](./code/databases/prepare_brackendb.sh), ensuring you have set the directory variables to the right values.
