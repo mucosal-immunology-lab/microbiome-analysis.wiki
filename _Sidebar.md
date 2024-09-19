@@ -1,5 +1,6 @@
 * [Home](./Home)
 * [Sunbeam pipeline (shotgun only)](./Sunbeam-pipeline)
+  * [Demultiplexing NovaSeq outputs](./shotgun-preprocess)
   * [Preparing shotgun databases](./prepare-shotgun-databases)
 * [HUMAnN pipeline (shotgun only)](./Humann-pipeline)
 * [Anvi'o pipeline (shotgun only)](./Anvio-pipeline)
