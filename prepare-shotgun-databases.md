@@ -20,6 +20,7 @@ You require the following databases (at a minimum) to run the Sunbeam pipeline a
 The recommended `smux` parameters for database preparation are:
 
 ```bash
+# Start a new interaction session
 smux n --time=7-00:00:00 --mem=32GB --cpuspertask=2 --ntasks=1 -J Build-Databases
 ```
 
@@ -42,6 +43,10 @@ The image below provides a quick look at the CHM13 genome vs. GRCh38, but good n
 
 To prepare a combined FASTA file from these two genomes, run the [`prepare_human_genome.sh`](./code/databases/prepare_human_genome.sh) script. Make sure you set the desired location for the database to be located.
 
+```bash
+# Run the human genome preparation script
+bash prepare_human_genome.sh
+```
 
 ## Kraken2
 
@@ -53,6 +58,16 @@ Prepare and run the following script, [`prepare_kraken2db.sh`](./code/databases/
 
 This process will take quite a long time (hence a long wall-time is recommended for the interactive `smux` session).
 
+```bash
+# Install kraken2 and download/prepare the required databases
+bash prepare_kraken2db.sh
+```
+
 ## Bracken
 
 Bracken is used to correct species abundances. Prepare and run the following script, [`prepare_brackendb.sh`](./code/databases/prepare_brackendb.sh), ensuring you have set the directory variables to the right values.
+
+```bash
+# Install bracken and prepare the database
+bash prepare_brackendb.sh
+```
