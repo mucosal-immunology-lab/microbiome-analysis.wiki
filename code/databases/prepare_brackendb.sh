@@ -13,6 +13,10 @@ cd "$BRACKEN_DIR"
 echo "Running the installation script..."
 bash install_bracken.sh
 
+# Add bracken directory to PATH
+echo "Adding bracken directory to PATH..."
+export PATH="$BRACKEN_DIR:$PATH"
+
 # Build the database
 echo "Building the Bracken database..."
 bracken-build -d "$BRACKEN_DB" -t 2 -x "$KRAKEN2_DIR"
