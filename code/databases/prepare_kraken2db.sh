@@ -60,13 +60,6 @@ echo "Downloading reference libraries: archaea, bacteria, fungi, viral..."
 echo "Downloading the human genome reference..."
 "$KRAKEN2_BUILD" --download-library human --db "$KRAKEN2_DB"
 
-# Step 9: Download mouse and rat genomes for future taxonomy assignment
-echo "Downloading mouse genome reference..."
-"$KRAKEN2_BUILD" --download-library mouse --db "$KRAKEN2_DB"
-
-echo "Downloading rat genome reference..."
-"$KRAKEN2_BUILD" --download-library rat --db "$KRAKEN2_DB"
-
 # Step 10: Build the Kraken2 database
 echo "Building the Kraken2 database. This may take some time..."
 "$KRAKEN2_BUILD" --build --db "$KRAKEN2_DB"
