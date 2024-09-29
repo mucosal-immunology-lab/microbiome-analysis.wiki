@@ -1,4 +1,11 @@
 ##!/bin/bash
+#SBATCH --time=24:00:00
+#SBATCH --mem=120GB
+#SBATCH --cpus-per-task=24
+#SBATCH --ntasks=1
+
+# Load the newer git module
+module load git/2.38.1
 
 # Set the directory for Kraken2 installation and database
 KRAKEN2_DIR="/home/mmacowan/mf33/Databases/shotgun/kraken2"
@@ -14,9 +21,9 @@ echo "Installing Kraken2..."
 bash install_kraken2.sh
 
 # Step 2: Ensure k2mask is available
-echo "Building k2mask utility..."
+echo "Building utilities that require compilation..."
 cd "$KRAKEN2_DIR/src"
-make k2mask
+make
 
 # Verify if k2mask was built successfully
 if [ ! -f "$K2MASK_BIN" ]; then
@@ -25,7 +32,7 @@ if [ ! -f "$K2MASK_BIN" ]; then
 fi
 
 # Step 3: Add k2mask to PATH
-echo "Adding k2mask to PATH..."
+echo "Adding utilities (/src folder) to PATH..."
 export PATH="$KRAKEN2_DIR/src:$PATH"
 
 # Verify if k2mask is available on the PATH

@@ -1,9 +1,12 @@
 #!/bin/bash
 
+# Load the newer git module
+module load git/2.38.1
+
 # Set the directories for Bracken installation and database
 BRACKEN_DIR="/home/mmacowan/mf33/Databases/shotgun/bracken"
-BRACKEN_DB="/home/mmacowan/mf33/Databases/shotgun/bracken_database"
 KRAKEN2_DIR="/home/mmacowan/mf33/Databases/shotgun/kraken2"
+KRAKEN2_DB="/home/mmacowan/mf33/Databases/shotgun/kraken2_database"
 
 # Install braken
 echo "Cloning the Bracken git directory..."
@@ -17,7 +20,17 @@ bash install_bracken.sh
 echo "Adding bracken directory to PATH..."
 export PATH="$BRACKEN_DIR:$PATH"
 
+# Add kraken2 to PATH
+echo "Adding kraken2 to PATH..."
+export PATH="$KRAKEN2_DIR:$KRAKEN2_DIR/src:$KRAKEN2_DIR/scripts:$PATH"
+
+# Create symbolic link for the classify function
+echo "Creating symbolic link for kraken2 classify..."
+CLASSIFY_ORIGINAL="/home/mmacowan/mf33/Databases/shotgun/kraken2/src/classify"
+CLASSIFY_SYMLINK="/home/mmacowan/mf33/Databases/shotgun/kraken2/scripts/classify"
+ln -s $CLASSIFY_ORIGINAL $CLASSIFY_SYMLINK
+
 # Build the database
 echo "Building the Bracken database..."
-bracken-build -d "$BRACKEN_DB" -t 2 -x "$KRAKEN2_DIR"
+bracken-build -d "$KRAKEN2_DB" -t 24
 echo "Bracken preparation complete."

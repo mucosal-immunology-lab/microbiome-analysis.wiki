@@ -56,11 +56,14 @@ As such, we will include human, mouse, and rat libraries into the kraken2 databa
 
 Prepare and run the following script, [`prepare_kraken2db.sh`](./code/databases/prepare_kraken2db.sh), to generate your database. Ensure you alter the `KRAKEN2_DIR` and `KRAKEN2_DB` variables to whatever you require.
 
-This process will take quite a long time (hence a long wall-time is recommended for the interactive `smux` session).
+This process will take quite a long time, and will require more resources than we initially set for the interactive session. You therefore have the option of starting a new interaction `smux` session, or you can simply submit the job to `sbatch` using the command below.
 
 ```bash
+# Load the newer git module
+module load git/2.38.1
+
 # Install kraken2 and download/prepare the required databases
-bash prepare_kraken2db.sh
+sbatch prepare_kraken2db.sh
 ```
 
 ## Bracken :herb:
