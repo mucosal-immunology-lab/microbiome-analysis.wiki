@@ -1,4 +1,10 @@
 #!/bin/bash
+#SBATCH --time=4:00:00
+#SBATCH --mem=160GB
+#SBATCH --cpus-per-task=24
+#SBATCH --ntasks=1
+#SBATCH --partition=genomics
+#SBATCH --qos=genomics
 
 # Load the newer git module
 module load git/2.38.1

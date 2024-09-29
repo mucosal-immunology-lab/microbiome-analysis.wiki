@@ -67,7 +67,9 @@ sbatch prepare_kraken2db.sh
 
 Bracken is used to correct species abundances. Prepare and run the following script, [`prepare_brackendb.sh`](./code/databases/prepare_brackendb.sh), ensuring you have set the directory variables to the right values.
 
+Building the bracken database takes a lots of resources, and it is recommended to use 10-20 CPUs for the task. It will takes many hours (or perhaps days) to generate the database using a single CPU. As such, either start a new interactive `smux` session with more resources, or submit the job via `sbatch`.
+
 ```bash
 # Install bracken and prepare the database
-bash prepare_brackendb.sh
+sbatch prepare_brackendb.sh
 ```
