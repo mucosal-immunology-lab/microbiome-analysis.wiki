@@ -59,9 +59,6 @@ Prepare and run the following script, [`prepare_kraken2db.sh`](./code/databases/
 This process will take quite a long time, and will require more resources than we initially set for the interactive session. You therefore have the option of starting a new interaction `smux` session, or you can simply submit the job to `sbatch` using the command below.
 
 ```bash
-# Load the newer git module
-module load git/2.38.1
-
 # Install kraken2 and download/prepare the required databases
 sbatch prepare_kraken2db.sh
 ```
