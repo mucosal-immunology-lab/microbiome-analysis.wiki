@@ -46,12 +46,12 @@ qc:
   kz_threshold: 0.55
   pct_id: 0.5
   frac: 0.6
-  host_fp: /home/mmacowan/of33/Databases/shotgun/host/human/sunbeam/metagenome
+  host_fp: '/home/mmacowan/mf33/Databases/shotgun/human'
   
 classify:
   suffix: classify
   threads: 16
-  kraken_db_fp: ''
+  kraken_db_fp: '/home/mmacowan/mf33/Databases/shotgun/kraken2_database'
   
 assembly:
   suffix: assembly
@@ -68,7 +68,7 @@ annotation:
 blast:
   threads: 6
   
-blastdbs:
+blastdbs: # These need to be updated (not ready to use currenty)
   root_fp: /home/mmacowan/of33/Databases/shotgun/
   nucleotide:
   protein:
@@ -91,8 +91,8 @@ sbx_eggnog:
   
 sbx_kraken2bracken:
   threads: 16
-  db: /home/mmacowan/of33/Databases/shotgun/kraken/kraken20210613
-  read_length: 250
+  db: '/home/mmacowan/mf33/Databases/shotgun/kraken2_database'
+  read_length: 250 # Set to 150 for metatranscriptomics
   
 sbx_coassembly:
   threads: 16
