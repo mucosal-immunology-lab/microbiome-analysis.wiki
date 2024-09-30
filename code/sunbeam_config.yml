@@ -68,7 +68,7 @@ annotation:
 blast:
   threads: 6
   
-blastdbs: # These need to be updated (not ready to use currenty)
+blastdbs: # These need to be updated (not ready to use currently)
   root_fp: /home/mmacowan/of33/Databases/shotgun/
   nucleotide:
   protein:
@@ -76,7 +76,7 @@ blastdbs: # These need to be updated (not ready to use currenty)
     virpro: virfact/VFDB_setB_pro.fas
     cardpro: card/protein_fasta_protein_homolog_model.fasta
     
-mapping:
+mapping: # These need to be updated (not ready to use currently)
   suffix: mapping
   genomes_fp: /fs03/mf33/Matt/ShotgunSequencing/anvio/contigs-fixed.fa
   samtools_opts: '-F 4'
