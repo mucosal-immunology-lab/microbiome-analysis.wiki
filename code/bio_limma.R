@@ -8,7 +8,7 @@ bio_limma <- function(input_data, metadata_var = NULL, metadata_condition = NULL
                       model_matrix = NULL, model_formula_as_string = NULL, use_contrast_matrix = TRUE, 
                       coefficients = NULL, DGEList_slot = 'counts', factor_reorder_list = NULL, 
                       continuous_modifier_list = NULL, contrast_matrix = NULL, adjust_method = 'BH', 
-                      rownames = NULL, tax_id_col = NULL, override_tax_id_check = FALSE, 
+                      rownames = NULL, tax_id_col = NULL, override_tax_id_check = FALSE, cores = NULL,
                       adj_pval_threshold = 0.05, logFC_threshold = 1, legend_metadata_string = NULL, 
                       volc_plot_title = NULL, volc_plot_subtitle = NULL, use_groups_as_subtitle = FALSE, 
                       volc_plot_xlab = NULL, volc_plot_ylab = NULL, remove_low_variance_taxa = FALSE, 
@@ -18,7 +18,7 @@ bio_limma <- function(input_data, metadata_var = NULL, metadata_condition = NULL
   # Load required packages
   pkgs <- c('BiocGenerics', 'base', 'ggtree', 'ggplot2', 'IRanges', 'Matrix', 'S4Vectors', 'biomformat', 'plotly', 
             'dplyr', 'rstatix', 'ggpubr', 'stats', 'phyloseq', 'SummarizedExperiment', 'ggpmisc', 'ggrepel', 'ggsci', 
-            'grDevices', 'here', 'limma', 'stringr', 'stringdist', 'ggbeeswarm')
+            'grDevices', 'here', 'limma', 'stringr', 'stringdist', 'ggbeeswarm', 'doParallel')
   for (pkg in pkgs) {
     suppressPackageStartupMessages(library(pkg, character.only = TRUE))
   }
@@ -33,6 +33,11 @@ bio_limma <- function(input_data, metadata_var = NULL, metadata_condition = NULL
     colnames(data_rotated) <- names_row
     
     data_rotated
+  }
+  
+  # Start parallel backend if more than 1 core provided
+  if (!is.null(cores)) {
+    cl <- makeCluster(cores); registerDoParallel(cl)
   }
   
   # Perform sanity checks
@@ -174,7 +179,7 @@ bio_limma <- function(input_data, metadata_var = NULL, metadata_condition = NULL
       if (!is.null(metadata_condition)) {
         test_df <- data.frame(input_data@metadata$metadata)[metadata_condition,]
       } else {
-        if (class(input_data@metadata$metadata) == 'NULL') {
+        if (class(input_data@metadata$metadata)[1] == 'NULL') {
           test_df <- data.frame(input_data@metadata)
         } else {
           test_df <- data.frame(input_data@metadata$metadata)
@@ -302,6 +307,10 @@ bio_limma <- function(input_data, metadata_var = NULL, metadata_condition = NULL
   test_df_colnames <- colnames(test_df)
   test_df <- data.frame(test_df[!any_NA(test_df), ])
   colnames(test_df) <- test_df_colnames
+  if(sum(as.numeric(rownames(test_df))) > 0 |
+     is.na(sum(as.numeric(rownames(test_df))))) {
+    rownames(test_df) <- colnames(input_data)
+  }
   
   # Create design matrix if none provided
   if (is.null(model_matrix)) {
@@ -323,6 +332,9 @@ bio_limma <- function(input_data, metadata_var = NULL, metadata_condition = NULL
   } else {
     bio_limma_design <- model_matrix
   }
+  
+  # Ensure model matrix matches the input data
+  bio_limma_design <- bio_limma_design[rownames(bio_limma_design) %in% colnames(bio_limma_data), ]
   
   # Fit the expression matrix to a linear model
   if (class(input_data) == 'DGEList' & use_voom == TRUE) {
@@ -493,11 +505,12 @@ bio_limma <- function(input_data, metadata_var = NULL, metadata_condition = NULL
         labs(title = plot_title,
              subtitle = plot_subtitle[i],
              x = plot_xlab,
-             y = plot_ylab)
+             y = plot_ylab) +
+        theme(text = element_text(size = 8))
       
       # Add plot to list
       var_name <- names(topTable[i])
-      if(theme_pubr){plot <- plot + theme_pubr(base_size = 8, legend = 'right')}
+      if(theme_pubr){plot <- plot + theme_pubr(base_size = 8, legend = 'right', x.text.angle = 45)}
       plots[[var_name]] <- plot
     }
     
@@ -549,11 +562,12 @@ bio_limma <- function(input_data, metadata_var = NULL, metadata_condition = NULL
         labs(title = plot_title,
              subtitle = plot_subtitle,
              x = plot_xlab,
-             y = 'Taxa')
+             y = 'Feature') +
+        theme(text = element_text(size = 8))
       
       # Add plot to list
       var_name <- names(topTable[i])
-      if(theme_pubr){plot <- plot + theme_pubr(base_size = 8, legend = 'right')}
+      if(theme_pubr){plot <- plot + theme_pubr(base_size = 8, legend = 'right', x.text.angle = 45)}
       plots[[var_name]] <- plot
     }
     
@@ -655,7 +669,7 @@ bio_limma <- function(input_data, metadata_var = NULL, metadata_condition = NULL
         }
         
         # Create a blank list to hold these plots
-        p_list <- list()
+        #p_list <- list()
         
         # Determine y-axis label
         box_ylab <- case_when(
@@ -666,7 +680,7 @@ bio_limma <- function(input_data, metadata_var = NULL, metadata_condition = NULL
         )
         
         # Loop through the features
-        for (fx in rownames(tt)) {
+        make_feature_plot <- function(fx) {
           # Create the plots if test variable is of type numeric
           if (class(test_df[,k]) == 'numeric') {
             # Retrieve the adjusted p-value and direction of change
@@ -682,10 +696,13 @@ bio_limma <- function(input_data, metadata_var = NULL, metadata_condition = NULL
             }
             
             # Generate the plot
+            bio_sig_tmp <- bio_sig %>%
+              mutate(x = .data[[k]],
+                     y = .data[[fx]])
             if (is.null(feature_plot_dot_colours)) {
-              p <- ggplot(bio_sig, aes(x = .data[[k]], y = .data[[fx]])) +
-                geom_smooth(method = 'lm', formula = y ~ x,se = FALSE, color = direction) +
-                stat_poly_eq(method = 'lm', formula = y ~ x, size = 3) +
+              p <- ggplot(bio_sig_tmp, aes(x = .data[[k]], y = .data[[fx]])) +
+                geom_smooth(method = 'lm', formula = y ~ x, se = FALSE, color = direction) +
+                #stat_poly_eq(method = 'lm', formula = y ~ x, size = 3, parse = TRUE) +
                 geom_point() +
                 guides(color = 'none') +
                 labs(title = fx,
@@ -694,9 +711,9 @@ bio_limma <- function(input_data, metadata_var = NULL, metadata_condition = NULL
                      y = box_ylab) +
                 theme(text = element_text(size = 8))
             } else {
-              p <- ggplot(bio_sig, aes(x = .data[[k]], y = .data[[fx]])) +
+              p <- ggplot(bio_sig_tmp, aes(x = .data[[k]], y = .data[[fx]])) +
                 geom_smooth(method = 'lm', formula = y ~ x, se = FALSE, color = direction) +
-                stat_poly_eq(method = 'lm', formula = y ~ x, size = 3) +
+                #stat_poly_eq(method = 'lm', formula = y ~ x, size = 3) +
                 geom_point(aes(fill = .data[[feature_plot_dot_colours]]), shape = 21) +
                 scale_fill_jama(name = 'BT group') +
                 guides(color = 'none') +
@@ -706,8 +723,8 @@ bio_limma <- function(input_data, metadata_var = NULL, metadata_condition = NULL
                      y = box_ylab) +
                 theme(text = element_text(size = 8))
             }
-            if(theme_pubr){p <- p + theme_pubr(base_size = 8, legend = 'right')}
-            p_list[[fx]] <- p
+            if(theme_pubr){p <- p + theme_pubr(base_size = 8, legend = 'right', x.text.angle = 45)}
+            return(p)
           }
           
           # Create the plots if test variable is of type character or factor
@@ -742,7 +759,7 @@ bio_limma <- function(input_data, metadata_var = NULL, metadata_condition = NULL
                 labs(title = fx,
                      x = str_to_sentence(k),
                      y = box_ylab) +
-                coord_cartesian(ylim = c(NA, p_ymax + ((p_ydist / 4) * (num_levels - 1)))) + 
+                coord_cartesian(ylim = c(NA, p_ymax + ((p_ydist / 4) * (num_levels - 1)))) +
                 theme(text = element_text(size = 8))
             } else {
               y_position <- p_ymax + (p_ydist / 20)
@@ -766,15 +783,31 @@ bio_limma <- function(input_data, metadata_var = NULL, metadata_condition = NULL
                 labs(title = fx,
                      x = str_to_sentence(k),
                      y = box_ylab) +
-                coord_cartesian(ylim = c(NA, p_ymax + (p_ydist / 10))) + 
+                coord_cartesian(ylim = c(NA, p_ymax + (p_ydist / 10))) +
                 theme(text = element_text(size = 8))
             }
-            if(theme_pubr){p <- p + theme_pubr(base_size = 8, legend = 'right')}
-            p_list[[fx]] <- p
+            if(theme_pubr){p <- p + theme_pubr(base_size = 8, legend = 'right', x.text.angle = 45)}
+            return(p)
           }
         }
-      # Add the plots to the feature plots list
-      featureplots_list[[i]] <- p_list
+      
+        if (!is.null(cores)) {
+          p_list <- foreach(feature = rownames(tt), 
+                            .export = c('test_df', 'redo_boxplot_stats', 'feature_plot_beeswarm_cex',
+                                        'feature_plot_dot_colours', 'theme_pubr'),
+                            .packages = c('stringr', 'ggplot2', 'ggpubr', 'ggsci', 'ggbeeswarm',
+                                          'rstatix')) %dopar% {
+            make_feature_plot(feature)
+            gc()
+          }
+        } else {
+          p_list <- foreach(feature = rownames(tt)) %do% {
+            make_feature_plot(feature)
+          }
+        }
+          
+        # Add the plots to the feature plots list
+        featureplots_list[[i]] <- p_list
       }
     }
     # Return the feature plots list
@@ -787,6 +820,11 @@ bio_limma <- function(input_data, metadata_var = NULL, metadata_condition = NULL
   bar_plots <- limma_bar_plots(bio_limma_signif, plot_title, plot_subtitle, plot_xlab, plot_color_labels)
   
   feature_plots <- limma_feature_featureplots(bio_limma_signif)
+  
+  # Close parallel backend if more than 1 core provided
+  if (!is.null(cores)) {
+    stopCluster(cl)
+  }
   
   if (!is.null(plot_output_folder)) {
     # Save volcano plots
